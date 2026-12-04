@@ -1,0 +1,933 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11.5"
+# dependencies = ["websocket-client==1.9.0", "beautifulsoup4==4.15.0", "soupsieve>=4.0"]
+# ///
+"""Read InfoJobs using an existing signed-in Chrome session (DevTools port INFOJOBS_CDP_PORT, default 9222)."""
+
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import sys
+import tempfile
+import time
+from importlib import metadata
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.request import ProxyHandler, Request, build_opener
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # pages.py and transport.py sit next to this file (repo root or installed package)
+import pages  # noqa: E402
+import read_schema  # noqa: E402
+import selftest  # noqa: E402
+import transport  # noqa: E402
+from transport import (  # noqa: E402
+    APPLY_FORM, APPLY_POST, CONSENT_ACCEPT, CONSENT_CHECK, CV_UPDATE, GATEWAY, LEGACY_ENCODING, ORIGIN, PROFILE_UPDATE, PROVINCE_LOOKUP,
+    Failure, cooldown_file, document_request, form_encoded, legacy_text, request, runtime_file, tabs,
+)
+
+ROOT = Path(__file__).resolve().parent
+INVENTORY = json.loads((ROOT / "endpoints.json").read_text())
+CV_LIST = "/webapp/curriculum"
+CV_DATA = "/webapp/1/candidate/cv-management/cv/"
+APPLICATIONS = "/candidate/applications/list.xhtml"
+STATUS = "/candidate/applications/list-events.xhtml"
+OFFER_API = "/webapp/3/offer-searcher/offer/"
+FILTERS = (
+    "normalizedJobTitleIds", "countryIds", "provinceIds", "cityIds", "cityId", "radius",
+    "teleworkingIds", "categoryIds", "subcategoryIds", "educationIds", "workdayIds",
+    "contractTypeIds", "segmentId", "salaryMin", "salaryPeriod", "salaryType",
+    "experienceMin", "experienceMax", "sinceDate", "onlyForeignCountry", "sortBy",
+    "searchByType", "referer", "stc", "navOrigen",
+)
+PROFILE_FIELDS = {"name", "surname1", "surname2", "address", "phone1", "phone2", "phone3", "url0", "url1"}
+
+
+# The family exit table (README); names and next steps only describe it.
+EXITS = {
+    0: ("ok", False, "Success or offline preview."),
+    1: ("failed", False, "Local or parse failure. If it repeats, the site may have changed: run infojobs doctor --live."),
+    2: ("usage", False, "Fix the arguments; see infojobs COMMAND --help."),
+    3: ("session", True, "Run infojobs doctor --live, sign in in that Chrome if needed, then retry."),
+    4: ("upstream", True, "InfoJobs failed or rejected the request. Retry a read later."),
+    5: ("blocked", False, "Stop. Clear the waiting room or challenge in Chrome and wait out the cool-down before any retry."),
+}
+# Session failures whose fix is specific; doctor --live points here instead of at itself.
+SESSION_STEPS = {
+    "chrome_unreachable": "Start Chrome with --remote-debugging-port=INFOJOBS_CDP_PORT, then retry.",
+    "infojobs_tab_missing": "Open https://www.infojobs.net/ in that Chrome and sign in if needed, then retry.",
+    "login_required": "Sign in on the InfoJobs tab in that Chrome, then retry.",
+}
+FORM_STEP = "Supply --form-file or use --live-form to read and save the current form through Chrome."
+UNVERIFIED = "Check the account (infojobs applications, infojobs status, infojobs cv) before any retry. Never resend automatically."
+
+
+def envelope(exit_code, data=None, failure=None):
+    """The one output shape: success and failure, always JSON."""
+    out = {"schema_version": 2, "ok": failure is None, "exit_code": exit_code, "data": data, "error": None}
+    if failure is None:
+        out["outcome"] = "preview" if isinstance(data, dict) and data.get("dry_run") is True else "ok"
+        return out
+    name, retryable, next_step = EXITS.get(exit_code, EXITS[1])
+    next_step = SESSION_STEPS.get(failure["code"], next_step)
+    if failure["code"] == "drift":
+        name, retryable = "drift", False
+        next_step = "Compare the named field with the current InfoJobs page and report the schema change."
+    elif failure.get("http") == 429 or failure["code"] in {"retry_after", "rate_limited"}:
+        next_step = "Wait for the InfoJobs cool-down. Check the remaining time with infojobs doctor, then retry a read."
+    elif failure["code"] in {"login_required", "auth_or_challenge"}:
+        next_step = "Sign in at https://www.infojobs.net/ in the configured Chrome profile, then retry the read."
+    elif failure["code"] == "fetch_failed":
+        next_step = "Check the Chrome connection and InfoJobs availability, then retry the read."
+    if failure["code"] in {"saved_form_missing", "invalid_saved_form", "saved_form_cv_mismatch", "saved_form_offer_mismatch"}:
+        next_step = FORM_STEP
+    happened = transport.write_happened()
+    if happened is not False:  # a write landed or may have landed: never retryable, check the account first
+        retryable, next_step = False, UNVERIFIED
+        if happened is None and exit_code == 4:
+            name = "write_unverified"
+    out["outcome"] = name
+    out["error"] = {
+        "code": failure["code"], "message": failure.get("message", failure["code"]),
+        "retryable": retryable, "write_happened": happened, "next_step": next_step,
+    }
+    if transport.WRITES:
+        out["error"]["write_stages"] = dict(transport.WRITES)
+    if failure.get("http") is not None:
+        out["error"]["http"] = failure["http"]
+    return out
+
+
+class Parser(argparse.ArgumentParser):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, allow_abbrev=False, **kwargs)  # `--sen` must never parse as --send
+
+    def error(self, message):
+        message = re.sub(r" \(choose from .*\)$", "", message, flags=re.S) + "; run `infojobs --help` or `infojobs COMMAND --help`"  # argparse lists every route
+        print(json.dumps(envelope(2, failure={"code": "usage", "message": message}), indent=2))
+        raise SystemExit(2)
+
+
+def query(path, items):
+    return path + "?" + urlencode(items, doseq=True)
+
+
+def get_json(path, **kwargs):
+    try:
+        return json.loads(request(path, **kwargs))
+    except ValueError:
+        raise Failure("drift", 4, data={"field": "$", "reason": "expected JSON"}) from None
+
+
+def validate_id(value):
+    if not re.fullmatch(r"[A-Za-z0-9-]{1,80}", value):
+        raise Failure("invalid_id", 2)
+    return value
+
+
+def offer_code(value):
+    """The id in offer URLs is "i" + the 30-hex code the endpoints take; accept both forms."""
+    value = validate_id(value)
+    return value[1:] if re.fullmatch(r"i[a-f0-9]{30}", value) else value
+
+
+def search(args):
+    if args.page < 1:
+        raise Failure("invalid_page", 2)
+    options = {"keyword": args.keyword, "page": args.page}
+    for pair in args.filter:
+        key, sep, value = pair.partition("=")
+        if not sep or not value or key not in FILTERS or key in options:
+            raise Failure("invalid_or_repeated_filter", 2)
+        options[key] = value
+    data = get_json(query("/webapp/offers/search", options))
+    echo = data.get("search") if isinstance(data, dict) else None
+    for key, value in options.items():
+        # The site silently drops an id it does not know and searches without it (IJ-2: provinceIds=54).
+        # normalizedJobTitleIds echoes under search.keyword, so only top-level echoes are compared.
+        if key.endswith("Ids") and isinstance(echo, dict) and key in echo and not set(value.split(",")) <= {str(item) for item in echo[key] or []}:
+            raise Failure("filter_ignored_by_site", 2, data={"filter": key, "requested": value, "applied": echo.get(key)})
+    return data
+
+
+def offer(args):
+    url = urlsplit(args.url)
+    if (
+        not re.fullmatch(r"/[^/?#]+/[^/?#]+/of-i[a-f0-9]+", url.path)
+        or url.netloc not in {"", "www.infojobs.net"}
+        or url.scheme not in {"", "https"}
+        or (url.scheme and not url.netloc)
+    ):
+        raise Failure("invalid_offer_url", 2)
+    options = {key: value[0] for key, value in parse_qs(url.query).items()
+               if key in {"searchId", "page", "sortBy", "applicationOrigin"}}
+    if offer_status(url.path.rpartition("/of-i")[2]) == "closed":
+        raise Failure("offer_closed", 2)
+    return request(query(url.path, options) if options else url.path)
+
+
+def cv_list(_args):
+    data = get_json(CV_LIST)
+    if not isinstance(data, list):
+        raise Failure("drift", 4, data={"field": "$", "reason": "expected a CV array"})
+    return data
+
+
+def cv_code(args):
+    if args.code:
+        return validate_id(args.code)
+    choices = cv_list(args)
+    if not choices:
+        raise Failure("no_cvs", 3)
+    if len(choices) != 1:
+        raise Failure("use_cv_list_and_supply_code", 2)
+    return validate_id(choices[0]["cvCode"])
+
+
+def cv(args):
+    return get_json(CV_DATA + cv_code(args))
+
+
+def get_applications(args):
+    if args.page < 1:
+        raise Failure("invalid_page", 2)
+    html = request(query(APPLICATIONS, {"showDescartadas": str(args.hidden).lower(), "pag": args.page}))
+    return pages.applications(html) if args.parsed else html
+
+
+def get_status(args):
+    html = request(query(STATUS, {
+        "id_public": validate_id(args.id), "showDescartadas": str(args.hidden).lower(), "pag": 1,
+    }))
+    return pages.application_detail(html) if args.parsed else html
+
+
+def apply_form_path(args):
+    if args.page < 1:
+        raise Failure("invalid_page", 2)
+    return query(APPLY_FORM, {
+        "id_oferta": validate_id(args.id), "searchId": args.search_id,
+        "page": args.page, "sortBy": args.sort_by,
+    })
+
+
+def apply_form(args):
+    _, node = application_document(args)
+    return node
+
+
+def application_document(args):
+    require_open(args.id)
+    html = request(apply_form_path(args))
+    return html, matched_application_form(html, args.id)
+
+
+def matched_application_form(html, ident, *, saved=False):
+    node = pages.form(html, APPLY_POST)
+    if [field.get("value") for field in node.select('input[name="id_oferta"]')] != [ident]:
+        if saved:
+            raise Failure("saved_form_offer_mismatch", 2)
+        raise Failure("application_form_offer_mismatch")
+    return node
+
+
+def questions(args):
+    try:
+        html, node = application_document(args)
+    except Failure as exc:
+        if exc.error == "expected_form_missing":
+            raise Failure("drift", 4, data={"field": "$.applicationForm", "reason": "missing application form"}) from None
+        if exc.error == "application_form_offer_mismatch":
+            raise Failure("drift", 4, data={"field": "$.applicationForm.id_oferta", "reason": "expected the requested offer"}) from None
+        raise
+    if not args.parsed:
+        return html
+    gate = pages.consent_gate(node)
+    screening = pages.screening(node)
+    if not screening and node.select_one("#div-kq"):
+        raise Failure("drift", 4, data={"field": "$.questions", "reason": "screening section has no recognized controls"})
+    return {"offer_id": args.id, "consent_required": gate is not None, "questions": screening}
+
+
+def read_file(path):
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        raise Failure("input_file_unreadable", 2) from None
+
+
+def last_form_path(args):
+    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    return state / "infojobs-cli" / "forms" / (args.command + ".json")
+
+
+def load_form(args):
+    path = Path(args.form_file) if args.form_file else last_form_path(args)
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Failure("saved_form_missing", 2) from None
+    except (OSError, ValueError):
+        raise Failure("invalid_saved_form", 2) from None
+    if not isinstance(saved, dict) or not isinstance(saved.get("html"), str):
+        raise Failure("invalid_saved_form", 2)
+    if saved.get("attachment") is not None and not isinstance(saved["attachment"], dict):
+        raise Failure("invalid_saved_form", 2)
+    return path, saved
+
+
+def save_form(args, node, **metadata):
+    path = last_form_path(args)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for field in node.select('input[name="xsrfa"]'):
+        field["value"] = "<redacted>"
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
+        staged = Path(tmp.name)
+        try:
+            json.dump({"html": str(node), **metadata}, tmp, ensure_ascii=False)
+            tmp.close()
+            staged.replace(path)
+        finally:
+            staged.unlink(missing_ok=True)
+    return path
+
+
+def preview(path, fields, *, multipart=False, origin=ORIGIN):
+    fields = [[key, "<redacted>" if key.lower() in {
+        "xsrfa", "password", "newpassword", "rnewpassword",
+    } else value] for key, value in fields]
+    data = {
+        "dry_run": True, "method": "POST", "url": origin + path,
+        "content_type": "multipart/form-data" if multipart else "application/x-www-form-urlencoded",
+        "encoding": LEGACY_ENCODING, "fields": fields,
+    }
+    if not multipart:
+        data["body"] = form_encoded(fields)
+    return data
+
+
+def read_answers(path):
+    try:
+        answers = json.loads(read_file(path)) if path else {}
+    except ValueError:
+        raise Failure("invalid_answers_json", 2) from None
+    if not isinstance(answers, dict) or any(not isinstance(value, str) or not value.strip() for value in answers.values()):
+        raise Failure("invalid_answers_object", 2)
+    return {key: legacy_text(value) for key, value in answers.items()}
+
+
+def attachment_id(cv_mode):
+    if cv_mode == "profile":
+        return ""
+    ident = get_json("/3/personal-cv", origin=GATEWAY).get("id")
+    if not ident:
+        raise Failure("no_cv_attachment", 3)
+    return str(ident)
+
+
+def application_fields(args, answers, letter):
+    node = apply_form(args)
+    gate = pages.consent_gate(node)
+    if gate and gate[0] != args.id:
+        raise Failure("application_form_offer_mismatch")
+    return pages.apply_fields(node, answers, letter, attachment_id(args.cv)), gate
+
+
+def consent_preview(gate, referrer):
+    """The XHRs the form's button sends before it turns into the submit (hasConsentAcceptedForOffer)."""
+    code, forced = gate
+    accept = {"method": "POST", "url": ORIGIN + CONSENT_ACCEPT, "content_type": "application/x-www-form-urlencoded",
+              "headers": {"X-Requested-With": "XMLHttpRequest"}, "referrer": ORIGIN + referrer, "body": "offerCode=" + code}
+    if forced:
+        return [accept]
+    check = {"method": "GET", "url": ORIGIN + query(CONSENT_CHECK, {"offerCode": code}),
+             "headers": {"X-Requested-With": "XMLHttpRequest"}, "referrer": ORIGIN + referrer}
+    return [check, {**accept, "only_if": "the check answers false"}]
+
+
+def accept_consent(gate, referrer):
+    code, forced = gate
+    if not forced:
+        try:
+            accepted = json.loads(request(query(CONSENT_CHECK, {"offerCode": code}), referrer=referrer))
+        except ValueError:
+            raise Failure("drift", 4, data={"field": "$", "reason": "expected JSON"}) from None
+        if accepted is True:
+            return "already_accepted"
+    request(CONSENT_ACCEPT, fields=[["offerCode", code]], referrer=referrer)
+    return "accepted"
+
+
+def application_state(ident):
+    data = get_json(OFFER_API + ident)
+    if not isinstance(data, dict) or not isinstance(data.get("candidate"), dict):
+        raise Failure("application_state_unavailable")
+    applied = data.get("candidate", {}).get("applied")
+    if data.get("code") != ident or not isinstance(applied, bool):
+        raise Failure("application_state_unavailable")
+    return applied, data.get("canApply") is True, data.get("external") is not False
+
+
+def offer_status(ident):
+    """open | applied | external | closed. A removed offer answers 404, a closed one canApply false."""
+    try:
+        applied, can_apply, external = application_state(ident)
+    except Failure as exc:
+        if exc.http == 404:
+            return "closed"
+        raise
+    return "applied" if applied else "external" if external else "open" if can_apply else "closed"
+
+
+def require_open(ident):
+    status = offer_status(ident)
+    if status != "open":
+        raise Failure({"applied": "offer_already_applied", "closed": "offer_closed"}.get(status, "offer_not_open_to_application"), 2)
+
+
+def apply(args):
+    if args.send and not args.answers_file:
+        raise Failure("send_requires_answers_file", 2)
+    answers = read_answers(args.answers_file)
+    letter = legacy_text(read_file(args.cover_letter_file)) if args.cover_letter_file else None
+    if not args.send:
+        transport.PREVIEW = True
+        referrer = apply_form_path(args)
+        if args.live_form:
+            node = apply_form(args)
+            try:
+                stored = get_json("/3/personal-cv", origin=GATEWAY)
+            except Failure as exc:
+                if args.cv == "attachment" or exc.code == 5:
+                    raise
+                stored = None
+            if not isinstance(stored, dict):
+                stored = None
+            path = save_form(args, node, attachment=stored and {
+                key: stored.get(key) for key in ("id", "fileName", "sizeInBytes", "createdAt")
+            })
+        else:
+            path, saved = load_form(args)
+            node = matched_application_form(saved["html"], args.id, saved=True)
+            stored = saved.get("attachment")
+        attachment = stored and stored.get("id")
+        if args.cv == "attachment" and not attachment:
+            raise Failure("no_cv_attachment", 3)
+        gate = pages.consent_gate(node)
+        if gate and gate[0] != args.id:
+            raise Failure("application_form_offer_mismatch")
+        fields = pages.apply_fields(node, answers, letter, str(attachment) if args.cv == "attachment" else "")
+        data = preview(APPLY_POST, fields)
+        data["form_file"] = str(path)
+        if gate:
+            data["consent_requests_first"] = consent_preview(gate, referrer)
+        data["cover_letter"] = {
+            "mode": dict(fields)["opcionCarta"], "text": letter,
+            "note": None if letter is not None else "textoCartaElegir repeats the form's preselected saved letter, as the "
+                    "native submit does; the site ignores it unless opcionCarta is carta_elegir (timeline: 'Sin carta de presentación')",
+        }
+        data["cv"] = {"mode": args.cv, "stored_attachment": {
+            key: stored.get(key) for key in ("fileName", "sizeInBytes", "createdAt")} if attachment else None}
+        return data
+
+    ident = validate_id(args.id)
+    with runtime_file("infojobs-cli-apply").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        fields, gate = application_fields(args, answers, letter)
+        # Without the consent the native button never submits and apply.xhtml answers 500 (IJ-9).
+        consent = accept_consent(gate, apply_form_path(args)) if gate else None
+        try:
+            request(APPLY_POST, fields=fields, referrer=apply_form_path(args))
+        except Failure as exc:
+            if exc.error != "write_unverified":
+                raise
+        try:
+            applied = application_state(ident)[0]
+        except Failure as exc:
+            raise Failure("application_outcome_unverified", 4, http=exc.http) from None
+        if not applied:
+            raise Failure("application_outcome_unverified", 4)
+        transport.WRITES[APPLY_POST] = "landed"
+    return {"dry_run": False, "sent": True, "verified": True, "offer_id": ident, "consent": consent}
+
+
+def update(args, fragment, action, parse_form, changes, *, multipart=False):
+    transport.PREVIEW = not args.commit
+    if args.commit or args.live_form:
+        code = cv_code(args)
+        path = query("/candidate/cv/cv-edit/edit.xhtml", {"fragment": fragment, "codiCv": code})
+        node = pages.form(request(path), action)
+        fields = parse_form(node)
+        if args.live_form:
+            form_file = save_form(args, node)
+    else:
+        form_file, saved = load_form(args)
+        fields = parse_form(pages.form(saved["html"], action))
+        if args.code and validate_id(args.code) != fields["codeCV"]:
+            raise Failure("saved_form_cv_mismatch", 2)
+    if not changes.keys() <= fields.keys():
+        raise Failure("update_fields_missing")
+    if not args.commit:
+        return {**preview(action, list({**fields, **changes}.items()), multipart=multipart),
+                "form_file": str(form_file)}
+
+    def matches(data):
+        return all(data[key].replace("\r\n", "\n") == value for key, value in changes.items())
+
+    if matches(fields):
+        return {"written": False, "verified": True, "cv_code": code}
+    try:
+        request(action, fields={**fields, **changes})
+    except Failure as exc:
+        if exc.error != "write_unverified":
+            raise
+    saved = parse_form(pages.form(request(path), action))
+    if not matches(saved):
+        raise Failure("update_readback_mismatch", 4)
+    transport.WRITES[action] = "landed"
+    return {"written": True, "verified": True, "cv_code": code}
+
+
+def cv_update(args):
+    return update(args, "text-cv-data", CV_UPDATE, pages.cv_form, {"textCvData": legacy_text(read_file(args.text_file))})
+
+
+def profile_update(args):
+    try:
+        changes = json.loads(read_file(args.fields_file))
+    except ValueError:
+        raise Failure("invalid_profile_fields_json", 2) from None
+    if (
+        not isinstance(changes, dict) or not changes or not changes.keys() <= PROFILE_FIELDS
+        or any(not isinstance(value, str) or "\n" in value or "\r" in value for value in changes.values())
+    ):
+        raise Failure("invalid_profile_fields", 2)
+    changes = {key: legacy_text(value) for key, value in changes.items()}
+    return update(args, "personal-data", PROFILE_UPDATE, pages.personal_form, changes, multipart=True)
+
+
+def endpoint(args, route):
+    path = route["path"]
+    for name in re.findall(r"\{([A-Za-z]+)\}", path):
+        path = path.replace("{" + name + "}", (offer_code if name == "offerCode" else validate_id)(getattr(args, name)))
+    options = dict(route.get("fixed_query", {}))
+    for pair in args.query:
+        key, sep, value = pair.partition("=")
+        if not sep or key in options or key not in route["query"]:
+            raise Failure("invalid_or_repeated_query", 2)
+        options[key] = value
+    origin = "https://" + route["host"]
+    kind = route["representation"]
+    if route["command"] == "companies":
+        options["q"] = args.name
+    if not set(route.get("required_query", [])) <= options.keys():
+        raise Failure("missing_required_query", 2)
+    if options and kind not in {"post_search", "legacy_search"}:
+        path = query(path, options)
+    if kind == "request_preview":
+        method = route["method"]
+        if method in {"GET", "DELETE"} or not route["fields"]:
+            return {"dry_run": True, "method": method, "url": origin + path}
+        try:
+            fields = args.fields if getattr(args, "fields", None) is not None else json.loads(read_file(args.fields_file))
+        except ValueError:
+            raise Failure("invalid_form_fields", 2) from None
+        json_body = route.get("body_encoding") == "json"
+        if (not isinstance(fields, dict) or not fields.keys() <= set(route["fields"])
+                or (not json_body and any(not isinstance(value, str) for value in fields.values()))):
+            raise Failure("invalid_form_fields", 2)
+        if json_body:
+            return {"dry_run": True, "method": method, "url": origin + path,
+                    "content_type": "application/json", "body": fields}
+        return preview(path, fields.items(), origin=origin)
+    if kind == "province_lookup":
+        if not re.fullmatch(r"\d{5}", args.postal_code):
+            raise Failure("invalid_postal_code", 2)
+        return get_json(PROVINCE_LOOKUP, fields={"pc": args.postal_code})
+    if kind in {"redirect", "document", "legacy_search"}:
+        fields = {**route.get("default_fields", {}), **options} if kind == "legacy_search" else None
+        result = document_request(path, origin=origin, fields=fields)
+        if "body" not in result:
+            return result
+        html = result["body"]
+    elif kind == "post_search":
+        html = request(path, origin=origin, fields={**route.get("default_fields", {}), **options})
+    elif route["method"] != "GET":
+        raise Failure("unsupported_request", 2)
+    elif kind == "pdf":
+        data = request(path, origin=origin, binary=True)
+        if not data.startswith(b"%PDF-"):
+            raise Failure("drift", 4, data={"field": "$", "reason": "expected a PDF response"})
+        with os.fdopen(os.open(args.out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as output:
+            output.write(data)
+        return {"file": args.out, "bytes": len(data)}
+    elif kind == "json":
+        return get_json(path, origin=origin)
+    else:
+        html = request(path, origin=origin)
+    return pages.alerts(html) if route["command"] == "alerts" and args.parsed else html
+
+
+def doctor(args):
+    """Offline by default. --live reads Chrome's local tab list once; it never opens a tab, launches a browser or calls InfoJobs."""
+    def version(name):
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return None
+
+    pause = cooldown_file()
+    until = float(pause.read_text() or "0") if pause.exists() else 0
+    routes = INVENTORY["endpoints"]
+    data = {
+        "python": sys.version.split()[0],
+        "dependencies": {name: version(name) for name in ("websocket-client", "beautifulsoup4")},
+        "secrets": {"names": [], "note": "None used. Auth is the signed-in Chrome session on CDP."},
+        "config": {"file": transport.CONFIG_FILE, "exists": os.path.isfile(transport.CONFIG_FILE), "INFOJOBS_CDP_PORT": transport.PORT},
+        "auth_source": "chrome-session",
+        "exit_codes": {code: {"outcome": name, "meaning": step} for code, (name, _, step) in EXITS.items()},
+        "commands": {"routes": sum("representation" in route for route in routes), "endpoint_inventory": "endpoints.json"},
+        "state": {
+            "rate_file": str(pause), "rate_file_present": pause.exists(),
+            "apply_lock_present": runtime_file("infojobs-cli-apply").exists(),
+            "cooldown_seconds_left": max(0, round(until - time.time())),
+        },
+        "live": None,
+    }
+    if not args.live:
+        return data
+    live = data["live"] = {"chrome": False, "infojobs_tab": False, "queue_fair": False, "login_page": False}
+
+    def read_tabs():
+        found = [target["url"] for target in tabs()]
+        live["chrome"] = True
+        live["queue_fair"] = any("queue-fair.net" in url for url in found)
+        mine = [url for url in found if url.startswith(ORIGIN + "/")]
+        live["infojobs_tab"] = bool(mine)
+        live["login_page"] = bool(mine) and all("login" in url for url in mine)
+
+    try:
+        read_tabs()  # the one live request: Chrome's local tab list; nothing is sent to InfoJobs
+    except Failure:
+        raise Failure("chrome_unreachable", 3, data=data) from None
+    if live["queue_fair"]:
+        transport.halt("queue_fair")
+    if not live["infojobs_tab"]:
+        raise Failure("infojobs_tab_missing", 3, data=data)
+    if live["login_page"]:
+        raise Failure("login_required", 3, data=data)
+    return data
+
+
+def drift(args):
+    """Offline: every catalogued fixture exists. --live: each evidence bundle still serves the same bytes and route literals."""
+    problems = [{"missing_fixture": row[key]} for row in INVENTORY["endpoints"]
+                for key in ("fixture", "output_fixture") if row.get(key) and not (ROOT / row[key]).exists()]
+    bundles = []
+    if args.live:
+        with transport.paced_request():
+            pass  # an active cool-down stops drift before any fetch
+        for bundle in INVENTORY["bundles"]:
+            time.sleep(1)  # public static assets, one at a time
+            try:
+                with build_opener(ProxyHandler({})).open(Request(bundle["url"], headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as reply:
+                    body = reply.read()
+            except HTTPError as exc:
+                if exc.code in (403, 429):
+                    transport.halt("blocked", exc.code, exc.headers.get("Retry-After"))
+                bundles.append({"url": bundle["url"], "http": exc.code, "gone": True})
+                continue
+            except OSError:
+                raise Failure("bundle_unreachable", 4) from None
+            text = body.decode("utf-8", "replace")
+            bundles.append({"url": bundle["url"], "same_bytes": hashlib.sha256(body).hexdigest() == bundle["sha256"],
+                            "missing_literals": [lit for lit in bundle["literals"] if lit not in text]})
+        problems += [b for b in bundles if b.get("gone") or not b["same_bytes"] or b["missing_literals"]]
+    data = {"fixtures_checked": sum(bool(row.get(k)) for row in INVENTORY["endpoints"] for k in ("fixture", "output_fixture")),
+            "bundles": bundles if args.live else None, "drift": problems}
+    if problems:
+        raise Failure("drift_detected", 1, data=data)
+    return data
+
+
+# The task layer: the only commands `infojobs --help` shows, grouped by job-hunt task. Every other command is the
+# advanced endpoint layer, listed by `infojobs api --help` and still callable directly under its old name.
+TASKS = {
+    "Find offers": ["search", "offer", "offer-data", "recommended", "search-by-job-preferences"],
+    "Apply": ["questions", "apply"],
+    "Track applications": ["applications", "status", "application-summary", "application-hide"],
+    "Saved searches and alerts": ["alerts", "alert-create", "alert-offers", "alert-rename", "alert-delete", "recent-searches", "new-offers"],
+    "CV and profile": ["cv-list", "cv", "cv-update", "profile-update", "download-cv", "cv-attachment", "cv-viewers"],
+    "Cover letters": ["cover-letters", "cover-letter", "add-cover-letter", "update-cover-letter", "delete-cover-letter"],
+    "Companies and account": ["companies", "account-settings"],
+    "Setup": ["doctor", "drift", "selftest"],
+}
+# Task names over one endpoint route: name -> (route command, help, positional arguments as (name, native query or form key)).
+ALIASES = {
+    "application-hide": ("hide-application", "Preview hiding one application from the list; never sent.", [("application_id", "id_public")]),
+    "alert-rename": ("rename-alert", "Preview renaming a saved alert; never sent.", [("alert_id", "idAlerta"), ("name", "textAlerta")]),
+    "alert-delete": ("delete-alert", "Preview deleting a saved alert; never sent (example: infojobs alert-delete 12345).", [("alert_id", "idAlert")]),
+}
+HELP = {  # sharper task help for promoted endpoint commands
+    "recommended": "Offers InfoJobs recommends to this account (candidate home).",
+    "alerts": "List the saved alerts (raw HTML; --parsed returns JSON items with id, name, created, search_url).",
+    "alert-offers": "Offers of one saved alert.",
+    "recent-searches": "The account's last offer searches.",
+    "new-offers": "How many new offers each saved search has.",
+    "companies": "Look up an employer by company name. Example: infojobs companies ACME.",
+    "offer-data": "Offer details as JSON by offer code or of-i token: description, salary, requirements, applied state.",
+    "search-by-job-preferences": "Offers that match the account's saved job preferences.",
+    "application-summary": "Summary of recent application events (new statuses since last visit).",
+    "download-cv": "Save the stored CV attachment PDF to a new file (--out).",
+    "cv-attachment": "Metadata of the stored CV attachment (file name, size, date).",
+    "cv-viewers": "Which companies viewed the CV (HTML page).",
+    "cover-letters": "List the saved cover letters.",
+    "cover-letter": "Read one saved cover letter by id.",
+    "add-cover-letter": "Preview saving a new cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; never sent.",
+    "update-cover-letter": "Preview changing a saved cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; never sent.",
+    "delete-cover-letter": "Preview deleting a saved cover letter; never sent.",
+    "account-settings": "Account settings page (HTML).",
+}
+EPILOG_TAIL = (
+    "Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.\n"
+    "Use --live-form to read the current form through Chrome and save it locally. --dry-run is optional.\n"
+    "Only apply --send and CV/profile --commit execute; all other writes are preview-only.\n"
+    "Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).\n\n"
+    "Advanced: `infojobs api --help` lists the {count} endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`."
+)
+
+
+def task_usage(sub):
+    """`search [--page PAGE] [--filter KEY=VALUE] [keyword]` from the real parser, without the shared -h/--json."""
+    usage = " ".join(sub.format_usage().split())
+    return re.sub(r" ?\[(-h|--json|--soft-drift)\]", "", usage.split(" ", 2)[2]).strip()
+
+
+def main():
+    commands_help = {}
+    parser = Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--json", action="store_true", help="Accepted before or after the command; output is always JSON")
+    parser.add_argument("--soft-drift", action="store_true", help="Compatibility flag. Optional fields warn by default.")
+    commands = parser.add_subparsers(dest="command", required=True, parser_class=Parser, metavar="COMMAND",
+                                     help="A task command below, or an endpoint command (infojobs api --help)")
+    routes = {route["command"]: route for route in INVENTORY["endpoints"] if "representation" in route}
+
+    def command(name, description, action):
+        # No help= here: only the grouped task list in the epilog shows commands; argparse would list all of them.
+        description = HELP.get(name, description)
+        sub = commands.add_parser(name, description=description)
+        commands_help[name] = description
+        sub.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Accepted for the shared contract; output is always JSON")
+        sub.add_argument("--soft-drift", action="store_true", default=argparse.SUPPRESS,
+                         help="Compatibility flag. Optional fields warn by default.")
+        sub.set_defaults(action=action)
+        return sub
+
+    def form_arguments(sub):
+        source = sub.add_mutually_exclusive_group()
+        source.add_argument("--form-file", help="Preview offline from a saved form JSON file (default: last saved form)")
+        source.add_argument("--live-form", action="store_true", help="Read the current form through Chrome and save it locally (preview only)")
+
+    def search_arguments(sub):
+        sub.add_argument("keyword", nargs="?", default="", help="Search words (default: none)")
+        sub.add_argument("--page", type=int, default=1, help="First page (default: 1)")
+        sub.add_argument("--filter", metavar="KEY=VALUE", action="append", default=[],
+                         help="Filter keys: " + ", ".join(FILTERS) + ". An *Ids value the site drops fails with "
+                              "filter_ignored_by_site. provinceIds: take value/label from aggregation.province of an "
+                              "unfiltered search and check search.location.provinces in the reply. teleworkingIds "
+                              "only matches offers the employer tagged (teleworking not null): untagged remote "
+                              "offers never match, so sweep unfiltered and read teleworking and the title")
+
+    command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check for a signed-in InfoJobs tab in Chrome.", doctor).add_argument(
+        "--live", action="store_true", help="Read Chrome's local tab list once: is there an InfoJobs tab, not on a login or waiting-room page (sends nothing to InfoJobs)")
+    command("drift", "Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).", drift).add_argument(
+        "--live", action="store_true", help="Fetch each evidence bundle once and compare its hash and route literals")
+    def run_selftest(args):
+        interval = transport.MIN_READ_INTERVAL
+        if args.live:
+            transport.MIN_READ_INTERVAL = max(10, interval)
+        try:
+            result = selftest.results(ROOT, INVENTORY["endpoints"], args.live,
+                                      lambda *argv: invoke(parser.parse_args(argv)),
+                                      pages.alerts, validate_read)
+        finally:
+            transport.MIN_READ_INTERVAL = interval
+        if not args.json:
+            print(f"{'COMMAND':<28} {'STATUS':<6} REASON", file=sys.stderr)
+            for row in result["rows"]:
+                reason = f"{row['reason']} ({row['field']})" if "field" in row else row["reason"]
+                print(f"{row['command']:<28} {row['status']:<6} {reason}", file=sys.stderr)
+        if any(row["status"] == "fail" for row in result["rows"]):
+            raise Failure("selftest_failed", 1, data=result)
+        return result
+
+    command("selftest", "Exercise each task read and show its result. Offline uses recorded responses.", run_selftest).add_argument(
+        "--live", action="store_true", help="Run the task reads through Chrome; stop immediately on a block")
+    search_arguments(command("search", "Search offers (JSON). Common filters: sinceDate=_24_HOURS|_7_DAYS|_15_DAYS, "
+                             "sortBy=PUBLICATION_DATE|RELEVANCE, provinceIds=ID, teleworkingIds=IDS (ids from aggregation.* "
+                             "of an unfiltered search). Quote multi-word search terms.", search))
+    command("offer", "Read an offer page by its URL (HTML) with the account's application state.", offer).add_argument(
+        "url", metavar="OFFER_URL", help="Offer URL (…/of-i…)")
+    sub = command("applications", "List applications and their statuses (raw HTML; --parsed returns JSON items with ids, next_page).", get_applications)
+    sub.add_argument("--hidden", action="store_true", help="List the applications you hid")
+    sub.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
+    sub.add_argument("--parsed", action="store_true", help="Return {items, next_page, empty_message} instead of the raw HTML page")
+    sub = command("status", "Read one application's timeline (raw HTML; --parsed returns JSON: events, CV, cover letter, sent answers).", get_status)
+    sub.add_argument("id", metavar="APPLICATION_ID", help="Application id from applications --parsed")
+    sub.add_argument("--hidden", action="store_true", help="The application is in the hidden list")
+    sub.add_argument("--parsed", action="store_true",
+                     help="Return events, CV, cover letter and the sent screening answers instead of the raw HTML page")
+    command("cv-list", "List the account's CVs.", cv_list)
+    command("cv", "Read a CV including personal data, experience, skills, education, and text.", cv).add_argument("--code", required=True, help="CV code from cv-list")
+    for name, description, action, source in (
+        ("cv-update", "Preview or explicitly update the free-text CV.", cv_update, "--text-file"),
+        ("profile-update", "Preview or explicitly update name, contact, or URLs.", profile_update, "--fields-file"),
+    ):
+        sub = command(name, description, action)
+        sub.add_argument("--code", help="CV code from cv-list (default: the only CV)")
+        sub.add_argument(source, required=True, help="UTF-8 CV text" if source == "--text-file" else "JSON object of profile fields")
+        form_arguments(sub)
+        mode = sub.add_mutually_exclusive_group()
+        mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
+        mode.add_argument("--commit", action="store_true", help="Post the change once after the user approves it")
+    for name, description, action in (
+        ("questions", "Read the offer's screening questions (--parsed: JSON with field ids and options).", questions),
+        ("apply", "Preview an application (default) or, with --send, send one the user approved. --answers-file: JSON "
+                  "{field id: option id or text}.", apply),
+    ):
+        sub = command(name, description, action)
+        sub.add_argument("id", type=offer_code, metavar="OFFER_CODE", help="Offer code, or the of-i... token of the offer URL")
+        sub.add_argument("--search-id", default="", help="Search id from the offer link, when present")
+        sub.add_argument("--page", type=int, default=1, help="Search page the offer came from (default: 1)")
+        sub.add_argument("--sort-by", default="RELEVANCE", help="Search order the offer came from (default: RELEVANCE)")
+        if name == "questions":
+            sub.add_argument("--parsed", action="store_true",
+                             help="Return {offer_id, consent_required, questions} instead of the raw HTML page")
+        if name == "apply":
+            form_arguments(sub)
+            mode = sub.add_mutually_exclusive_group()
+            mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
+            mode.add_argument("--send", action="store_true", help="Submit after the user approves the full texts")
+            sub.add_argument("--answers-file", help="JSON object of field names to option IDs or text. Required with --send")
+            sub.add_argument("--cover-letter-file", help="UTF-8 text for a new cover letter")
+            sub.add_argument("--cv", choices=["profile", "attachment"], required=True, help="Send the portal CV (profile) or the stored attachment")
+
+    for route in INVENTORY["endpoints"]:
+        if "representation" not in route:
+            continue
+        sub = command(route["command"], route["feature"], lambda args, route=route: endpoint(args, route))
+        for name in re.findall(r"\{([A-Za-z]+)\}", route["path"]):
+            sub.add_argument(name, metavar=re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(), help=f"Native {name}")
+        if route["command"] == "companies":
+            sub.set_defaults(query=[])
+            sub.add_argument("name", metavar="COMPANY_NAME", help="Company name")
+        elif route["query"]:
+            sub.add_argument("--query", action="append", default=[], metavar="KEY=VALUE",
+                             help="Native parameters: " + ", ".join(route["query"]))
+        else:
+            sub.set_defaults(query=[])
+        if route["representation"] == "province_lookup":
+            sub.add_argument("postal_code", help="Spanish postal code")
+        if route["representation"] == "pdf":
+            sub.add_argument("--out", required=True, help="Create a new local PDF file")
+        if route["representation"] == "request_preview" and route["method"] in {"POST", "PUT"} and route["fields"]:
+            sub.add_argument("--fields-file", required=True,
+                             help="JSON object with native form fields: " + ", ".join(route["fields"]))
+
+    def alias(args, name):
+        route, _, positionals = ALIASES[name]
+        route = routes[route]
+        args.query = list(getattr(args, "query", []))
+        fields = {}
+        for dest, key in positionals:
+            if key in route["query"]:
+                args.query.append(f"{key}={getattr(args, dest)}")
+            else:
+                fields[key] = getattr(args, dest)
+        if route.get("fields"):
+            args.fields = fields
+        return endpoint(args, route)
+
+    for name, (target, description, positionals) in ALIASES.items():
+        route = routes[target]
+        sub = command(name, description, lambda args, name=name: alias(args, name))
+        for param in re.findall(r"\{([A-Za-z]+)\}", route["path"]):
+            sub.add_argument(param, metavar=re.sub(r"(?<!^)(?=[A-Z])", "_", param).upper(), help=f"Native {param}")
+        for dest, key in positionals:
+            sub.add_argument(dest, metavar=dest.upper(), help=f"Native {key}")
+        extra = [key for key in route["query"] if key not in {key for _, key in positionals}]
+        if extra:
+            sub.add_argument("--query", action="append", default=[], metavar="KEY=VALUE", help="Native parameters: " + ", ".join(extra))
+
+    commands.choices["alerts"].add_argument("--parsed", action="store_true",
+                                            help="Return {items, count} (id, name, created, search_url) instead of the raw HTML page")
+
+    def alert_create(args):
+        args.query, args.fields = [], {"zeroResults": "false"}
+        return endpoint(args, routes["create-alert"])
+
+    command("alert-create", "Preview creating an alert from the account's current search; never sent. InfoJobs builds the "
+            "alert from the last legacy search in the session (`infojobs api legacy-search-offers --query keyword=...`); "
+            "no recorded HTTP request confirms the method and body.", alert_create)
+
+    subs = commands.choices
+    task_names = [name for group in TASKS.values() for name in group]
+    assert set(task_names) <= subs.keys(), set(task_names) - subs.keys()
+    lines = []
+    for group, names in TASKS.items():
+        lines.append(group + ":")
+        for name in names:
+            lines += ["  " + task_usage(subs[name]), "      " + commands_help[name]]
+        lines.append("")
+    advanced = sorted(set(subs) - set(task_names))
+    parser.epilog = "\n".join(lines) + EPILOG_TAIL.format(count=len(advanced))
+
+    argv = sys.argv[1:]
+    if argv[:1] == ["api"] or argv[:2] == ["--json", "api"]:
+        argv.remove("api")
+        if [a for a in argv if a != "--json"] in ([], ["-h"], ["--help"]):
+            width = max(map(len, advanced)) + 2
+            print("usage: infojobs api COMMAND [ARGS] (same as infojobs COMMAND)\n\nEndpoint commands, one per recorded "
+                  "InfoJobs route; each has --help:\n" + "\n".join("  " + n.ljust(width) + commands_help[n] for n in advanced))
+            return 0
+    args = parser.parse_args(argv)
+    if (getattr(args, "send", False) or getattr(args, "commit", False)) and (args.form_file or args.live_form):
+        parser.error("--form-file and --live-form are preview-only options")
+    output = invoke(args)
+    print(json.dumps(output, ensure_ascii=False, indent=2))
+    return output["exit_code"]
+
+
+def validate_read(command, parsed, result):
+    output = envelope(0, result)
+    name = command + ("-parsed" if parsed else "")
+    warnings = []
+    for field, optional, reason in read_schema.differences(read_schema.SCHEMAS.get(name, {}), result):
+        problem = {"command": command, "field": field, "reason": reason}
+        if not optional:
+            return envelope(4, problem, {"code": "drift"})
+        warnings.append(problem)
+    if warnings:
+        output["warnings"] = warnings
+    return output
+
+
+def invoke(args):
+    try:
+        with transport.browser_session():
+            result = args.action(args)
+        return validate_read(args.command, getattr(args, "parsed", False), result)
+    except Failure as exc:
+        if exc.error == "drift":
+            exc.data = {"command": args.command, **exc.data}
+        return envelope(exc.code, exc.data, {"code": exc.error, "http": exc.http})
+    except (KeyError, TypeError, OSError):
+        return envelope(1, failure={"code": "unexpected_response_or_local_error"})
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

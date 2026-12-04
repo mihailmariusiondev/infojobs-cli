@@ -1,0 +1,15 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "GET",
+  "path": "/candidate/applications/hide-inscripcion.xhtml",
+  "query": [
+    "dgv",
+    "showDescartadas",
+    "id_public",
+    "pag",
+    "filasPagina"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

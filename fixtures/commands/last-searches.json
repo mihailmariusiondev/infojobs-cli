@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": [
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": "Ejemplo"
+    },
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": "Ejemplo"
+    },
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": null
+    }
+  ],
+  "error": null
+}

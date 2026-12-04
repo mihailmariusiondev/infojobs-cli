@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Visitas de ejemplo</title></head><body><main><ul><li>Museo Ejemplo · 12/02/2025</li></ul></main></body></html>",
+  "error": null
+}

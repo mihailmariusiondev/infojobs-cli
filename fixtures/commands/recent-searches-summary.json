@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "recentSearches": [
+      {
+        "searchId": 1001,
+        "label": "Ejemplo",
+        "totalSearchResults": 1
+      },
+      {
+        "searchId": 1001,
+        "label": "Ejemplo",
+        "totalSearchResults": 1
+      }
+    ],
+    "totalSearchResults": 1,
+    "referer": "Ejemplo"
+  },
+  "error": null
+}

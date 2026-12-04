@@ -1,0 +1,21 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": [
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": "Ejemplo"
+    },
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": "Ejemplo"
+    },
+    {
+      "searchId": 1001,
+      "text": "Ejemplo de prueba.",
+      "subTitle": null
+    }
+  ]
+}

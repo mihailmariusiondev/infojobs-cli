@@ -1,0 +1,24 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "experiences": [
+      {
+        "suggestionId": "Ejemplo",
+        "jobPositionId": "Ejemplo",
+        "job": "Guía de museo",
+        "company": "Museo Ejemplo",
+        "description": "Catalogación y conservación de colecciones.",
+        "isCurrent": null,
+        "startingDate": "2020-02-01",
+        "endingDate": "2024-01-31"
+      }
+    ],
+    "studies": [],
+    "nativeLanguage": null,
+    "languages": []
+  },
+  "error": null
+}

@@ -1,0 +1,10 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "companies": []
+  },
+  "error": null
+}

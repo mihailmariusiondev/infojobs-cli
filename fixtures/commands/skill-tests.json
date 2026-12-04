@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "fullName": "Ejemplo",
+    "skillstest": [
+      {
+        "id": "cccccccccccccccccccccccccccccc",
+        "type": "Ejemplo",
+        "url": "https://example.invalid/",
+        "status": "Ejemplo",
+        "deleteable": true,
+        "completedAt": null,
+        "expiresAt": null,
+        "cooldownFinishesAt": null,
+        "consentForApply": false,
+        "reportUrl": null
+      },
+      {
+        "id": "cccccccccccccccccccccccccccccc",
+        "type": "Ejemplo",
+        "url": "https://example.invalid/",
+        "status": "Ejemplo",
+        "deleteable": false,
+        "completedAt": null,
+        "expiresAt": null,
+        "cooldownFinishesAt": null,
+        "consentForApply": false,
+        "reportUrl": null
+      }
+    ]
+  },
+  "error": null
+}

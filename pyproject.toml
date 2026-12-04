@@ -1,0 +1,39 @@
+[project]
+name = "infojobs-cli"
+version = "1.1.0"
+description = "Unofficial CLI for InfoJobs candidate web endpoints through your signed-in Chrome: search, applications, CV, previews before every write."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["infojobs", "jobs", "cli", "job-search"]
+classifiers = ["Programming Language :: Python :: 3", "Environment :: Console", "Operating System :: POSIX :: Linux"]
+requires-python = ">=3.11.5"
+dependencies = ["websocket-client==1.9.0", "beautifulsoup4==4.15.0", "soupsieve>=4.0"]
+
+[project.scripts]
+infojobs = "infojobs_cli.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "pytest-socket==0.8.1"]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+# The CLI stays one runnable file at the repo root; the wheel maps it, its helpers and the data it reads into a package.
+[tool.hatch.build.targets.wheel]
+bypass-selection = true
+
+[tool.hatch.build.targets.wheel.force-include]
+"infojobs" = "infojobs_cli/cli.py"
+"pages.py" = "infojobs_cli/pages.py"
+"transport.py" = "infojobs_cli/transport.py"
+"read_schema.py" = "infojobs_cli/read_schema.py"
+"selftest.py" = "infojobs_cli/selftest.py"
+"read-schemas.json" = "infojobs_cli/read-schemas.json"
+"endpoints.json" = "infojobs_cli/endpoints.json"
+"fixtures" = "infojobs_cli/fixtures"
+
+[tool.pytest.ini_options]
+addopts = "--disable-socket"
+testpaths = ["tests"]

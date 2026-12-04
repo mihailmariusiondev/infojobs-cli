@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "createdAt": "2025-02-01T10:00:00Z",
+    "fileName": "alex-example.pdf",
+    "id": "cccccccccccccccccccccccccccccc",
+    "sizeInBytes": 649
+  }
+}

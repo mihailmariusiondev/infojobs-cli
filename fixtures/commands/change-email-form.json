@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Change email form</h1><form method=\"post\" action=\"/security/accounts/login-modify/modify-email-responsive-run.xhtml\"><input name=\"email\" value=\"\"><input name=\"password\" value=\"\"></form></main></body></html>",
+  "error": null
+}

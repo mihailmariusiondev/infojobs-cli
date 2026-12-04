@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Preguntas de ejemplo</title></head><body><form id=\"myForm\" method=\"post\" action=\"/candidate/application/apply.xhtml\"><input name=\"id_oferta\" value=\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"><input name=\"xsrfa\" value=\"synthetic-csrf\"><input name=\"personalCvId\" value=\"cccccccccccccccccccccccccccccc\"><input name=\"personalCvCount\" value=\"0\"><input type=\"radio\" name=\"opcionCarta\" value=\"nocarta\" checked><input type=\"radio\" name=\"opcionCarta\" value=\"carta_crear\"><textarea name=\"textoCartaCrear\"></textarea><div id=\"div-kq\"><fieldset><legend>¿Has guiado visitas?</legend><input type=\"radio\" name=\"preg_1\" id=\"option-1-1\" value=\"1\"><label for=\"option-1-1\">Sí, con experiencia</label><input type=\"radio\" name=\"preg_1\" id=\"option-1-2\" value=\"2\"><label for=\"option-1-2\">Sí, con formación</label></fieldset><fieldset><legend>¿Puedes trabajar el sábado?</legend><input type=\"radio\" name=\"preg_2\" id=\"option-2-1\" value=\"1\"><label for=\"option-2-1\">Sí, con experiencia</label><input type=\"radio\" name=\"preg_2\" id=\"option-2-2\" value=\"2\"><label for=\"option-2-2\">Sí, con formación</label></fieldset><fieldset><legend>Describe una visita de ejemplo.</legend><textarea name=\"pregunta_abierta_3\"></textarea></fieldset></div></form></body></html>",
+  "error": null
+}

@@ -1,0 +1,101 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/candidate/application/apply.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "preg_{questionId}",
+        "1"
+      ],
+      [
+        "preg_{questionId}",
+        "1"
+      ],
+      [
+        "pregunta_abierta_{questionId}",
+        "Visita de ejemplo."
+      ],
+      [
+        "id_oferta",
+        "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      [
+        "page",
+        "1"
+      ],
+      [
+        "sortBy",
+        "RELEVANCE"
+      ],
+      [
+        "personalCvId",
+        "cccccccccccccccccccccccccccccc"
+      ],
+      [
+        "personalCvCount",
+        "1"
+      ],
+      [
+        "of_relaunch",
+        ""
+      ],
+      [
+        "selectCarta",
+        ""
+      ],
+      [
+        "textoCartaElegir",
+        ""
+      ],
+      [
+        "opcionCarta",
+        ""
+      ],
+      [
+        "textoCartaCrear",
+        "Me interesa contribuir al equipo del museo."
+      ],
+      [
+        "coverletter_counter",
+        ""
+      ],
+      [
+        "xsrfa",
+        "<redacted>"
+      ]
+    ],
+    "body": "preg_%7BquestionId%7D=1&preg_%7BquestionId%7D=1&pregunta_abierta_%7BquestionId%7D=Visita+de+ejemplo.&id_oferta=example&page=1&sortBy=RELEVANCE&personalCvId=example&personalCvCount=1&of_relaunch=&selectCarta=&textoCartaElegir=&opcionCarta=&textoCartaCrear=Me+interesa+contribuir+al+equipo+del+museo.&coverletter_counter=&xsrfa=%3Credacted%3E"
+  },
+  "error": null,
+  "consent_offer_example": {
+    "note": "Offers whose form gates the submit behind the GDPR consent (offer-data shouldAskConsent true) add these XHRs before the same apply POST; evidence fixtures/consent-gate.json",
+    "consent_requests_first": [
+      {
+        "method": "GET",
+        "url": "https://www.infojobs.net/candidate/consent-gdpr/has-consent-accepted.xhtml?offerCode=[offer-code]",
+        "headers": {
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        "referrer": "https://www.infojobs.net/candidate/application/index.xhtml?id_oferta=[offer-code]&page=1&sortBy=RELEVANCE"
+      },
+      {
+        "method": "POST",
+        "url": "https://www.infojobs.net/candidate/consent-gdpr/accept.xhtml",
+        "content_type": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        "referrer": "https://www.infojobs.net/candidate/application/index.xhtml?id_oferta=[offer-code]&page=1&sortBy=RELEVANCE",
+        "body": "offerCode=[offer-code]",
+        "only_if": "the check answers false"
+      }
+    ]
+  }
+}

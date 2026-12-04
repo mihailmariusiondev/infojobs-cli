@@ -1,0 +1,426 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "id": 1001,
+    "cvCode": "cccccccccccccccccccccccccccccc",
+    "title": "CV Ejemplo",
+    "lastUpdated": "2025-02-10T10:00:00Z",
+    "photoUrl": "https://example.invalid/avatar.png",
+    "personalData": {
+      "identityDocument": "",
+      "birthday": "1994-03-12",
+      "firstName": "Alex",
+      "lastName": "Example",
+      "secondLastName": "",
+      "gender": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "hasProfileImg": true,
+      "email": "alex@example.invalid",
+      "mobilePhone": {
+        "number": "000000000",
+        "isPrincipal": true
+      },
+      "landlinePhone": null,
+      "internationalPhone": null,
+      "urls": [
+        "Ejemplo",
+        "Ejemplo"
+      ],
+      "address": {
+        "city": "Madrid",
+        "country": {
+          "id": 1001,
+          "key": "EXAMPLE",
+          "order": 1,
+          "value": "Ejemplo"
+        },
+        "postalCode": "28001",
+        "province": {
+          "id": 1001,
+          "key": "EXAMPLE",
+          "order": 1,
+          "value": "Ejemplo"
+        },
+        "street": "Calle Demostración 1"
+      }
+    },
+    "experiences": {
+      "totalDuration": 1,
+      "entries": [
+        {
+          "id": 1001,
+          "company": "Museo Ejemplo",
+          "industry": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "job": "Guía de museo",
+          "description": "Catalogación y conservación de colecciones.",
+          "startingDate": "2020-02-01",
+          "endingDate": null,
+          "duration": 1,
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "staff": null,
+          "boss": null,
+          "category": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "subcategories": [
+            {
+              "id": 1001,
+              "key": "EXAMPLE",
+              "order": 1,
+              "value": "Ejemplo"
+            }
+          ],
+          "skills": [
+            "Ejemplo"
+          ],
+          "hideSalary": false,
+          "salary": {
+            "min": null,
+            "max": null,
+            "type": null
+          },
+          "hidden": false,
+          "noSalary": null,
+          "hiringSource": null,
+          "isCurrent": true
+        },
+        {
+          "id": 1001,
+          "company": "Museo Ejemplo",
+          "industry": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "job": "Guía de museo",
+          "description": "Catalogación y conservación de colecciones.",
+          "startingDate": "2020-02-01",
+          "endingDate": "2024-01-31",
+          "duration": 1,
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "staff": null,
+          "boss": null,
+          "category": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "subcategories": [
+            {
+              "id": 1001,
+              "key": "EXAMPLE",
+              "order": 1,
+              "value": "Ejemplo"
+            }
+          ],
+          "skills": [
+            "Ejemplo"
+          ],
+          "hideSalary": false,
+          "salary": {
+            "min": null,
+            "max": null,
+            "type": null
+          },
+          "hidden": false,
+          "noSalary": null,
+          "hiringSource": null,
+          "isCurrent": false
+        },
+        {
+          "id": 1001,
+          "company": "Museo Ejemplo",
+          "industry": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "job": "Guía de museo",
+          "description": "Catalogación y conservación de colecciones.",
+          "startingDate": "2020-02-01",
+          "endingDate": "2024-01-31",
+          "duration": 1,
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "staff": null,
+          "boss": null,
+          "category": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "subcategories": [
+            {
+              "id": 1001,
+              "key": "EXAMPLE",
+              "order": 1,
+              "value": "Ejemplo"
+            }
+          ],
+          "skills": [
+            "Ejemplo",
+            "Ejemplo"
+          ],
+          "hideSalary": false,
+          "salary": {
+            "min": null,
+            "max": null,
+            "type": null
+          },
+          "hidden": false,
+          "noSalary": null,
+          "hiringSource": "Ejemplo",
+          "isCurrent": false
+        }
+      ]
+    },
+    "studies": {
+      "entries": [
+        {
+          "id": 1001,
+          "educationLevel": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationFamilyName": "Ejemplo",
+          "educationFamily": null,
+          "educationDegree": null,
+          "startingDate": "2020-02-01",
+          "endingDate": null,
+          "duration": null,
+          "center": "Instituto Ejemplo",
+          "hidden": false,
+          "type": "Ejemplo",
+          "isCurrent": false
+        },
+        {
+          "id": 1001,
+          "educationLevel": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationFamilyName": "Ejemplo",
+          "educationFamily": null,
+          "educationDegree": null,
+          "startingDate": "2020-02-01",
+          "endingDate": null,
+          "duration": null,
+          "center": "Instituto Ejemplo",
+          "hidden": false,
+          "type": "Ejemplo",
+          "isCurrent": false
+        },
+        {
+          "id": 1001,
+          "educationLevel": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationFamilyName": "",
+          "educationFamily": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationDegree": null,
+          "startingDate": "2020-02-01",
+          "endingDate": "2024-01-31",
+          "duration": 1,
+          "center": "Instituto Ejemplo",
+          "hidden": false,
+          "type": "Ejemplo",
+          "isCurrent": false
+        },
+        {
+          "id": 1001,
+          "educationLevel": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationFamilyName": "",
+          "educationFamily": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "educationDegree": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "startingDate": "2020-02-01",
+          "endingDate": "2024-01-31",
+          "duration": 1,
+          "center": "Instituto Ejemplo",
+          "hidden": false,
+          "type": "Ejemplo",
+          "isCurrent": false
+        }
+      ]
+    },
+    "languages": {
+      "entries": [
+        {
+          "language": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "validation": null,
+          "comment": ""
+        },
+        {
+          "language": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "validation": null,
+          "comment": "Ejemplo"
+        }
+      ]
+    },
+    "validations": {
+      "languages": [],
+      "skills": []
+    },
+    "skills": {
+      "entries": [
+        {
+          "id": 1001,
+          "skill": "Ejemplo",
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "score": 1,
+          "validationId": null
+        },
+        {
+          "id": 1001,
+          "skill": "Ejemplo",
+          "level": {
+            "id": 1001,
+            "key": "EXAMPLE",
+            "order": 1,
+            "value": "Ejemplo"
+          },
+          "score": 1,
+          "validationId": null
+        }
+      ]
+    },
+    "otherData": {
+      "drivingLicenses": [
+        {
+          "id": 1001,
+          "key": "EXAMPLE",
+          "order": 1,
+          "value": "Ejemplo"
+        }
+      ],
+      "ownVehicle": false,
+      "nationalities": [
+        {
+          "id": 1001,
+          "key": "EXAMPLE",
+          "order": 1,
+          "value": "Ejemplo"
+        }
+      ],
+      "workPermitCountries": [],
+      "isFreelancer": false,
+      "isMobilityCategory": false,
+      "isProtectedCategory": false
+    },
+    "employmentStatus": {
+      "working": true,
+      "employmentStatus": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "relocationAvailability": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "travelAvailability": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      }
+    },
+    "textCv": "Alex Example. Catalogación y conservación de colecciones.",
+    "settings": {
+      "isCompleted": true,
+      "isFutureJobComplete": true,
+      "isPrincipal": true
+    },
+    "certifications": []
+  },
+  "error": null
+}

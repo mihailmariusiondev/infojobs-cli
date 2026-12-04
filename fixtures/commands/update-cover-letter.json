@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "PUT",
+    "url": "https://web.gw.infojobs.net/2/cover-letter/example-id",
+    "content_type": "application/json",
+    "body": {
+      "name": "Ejemplo",
+      "text": "Ejemplo"
+    }
+  },
+  "error": null
+}

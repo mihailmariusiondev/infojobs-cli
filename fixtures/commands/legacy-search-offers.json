@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Ofertas de ejemplo</title></head><body><main><article><h1><a href=\"/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\">Guía de museo</a></h1><p>Museo Ejemplo</p></article></main></body></html>",
+  "error": null
+}

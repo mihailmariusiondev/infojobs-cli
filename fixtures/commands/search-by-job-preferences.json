@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "offers": [
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLogo": "https://example.invalid/logo.png",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      },
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLogo": "https://example.invalid/logo.png",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [
+          "Ejemplo"
+        ],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      },
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "salary": {
+          "range": {
+            "min": 1,
+            "max": 1
+          },
+          "period": "Ejemplo",
+          "currency": "Ejemplo",
+          "type": "Ejemplo"
+        },
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLogo": "https://example.invalid/logo.png",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      }
+    ],
+    "navigation": {
+      "next": "Ejemplo"
+    },
+    "overview": {
+      "totalResults": 1,
+      "title": "Guía de museo"
+    }
+  },
+  "error": null
+}

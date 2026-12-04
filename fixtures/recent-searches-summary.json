@@ -1,0 +1,20 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "recentSearches": [
+      {
+        "searchId": 1001,
+        "label": "Ejemplo",
+        "totalSearchResults": 1
+      },
+      {
+        "searchId": 1001,
+        "label": "Ejemplo",
+        "totalSearchResults": 1
+      }
+    ],
+    "totalSearchResults": 1,
+    "referer": "Ejemplo"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "id": "<redacted>",
+    "items": [
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      }
+    ]
+  },
+  "error": null
+}

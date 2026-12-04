@@ -1,0 +1,151 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "offers": [],
+    "aggregation": {
+      "province": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        }
+      ],
+      "city": [],
+      "teleworking": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "category": [],
+      "education": [],
+      "workday": [],
+      "contractType": [],
+      "segment": [],
+      "country": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ]
+    },
+    "navigation": {
+      "self": 1,
+      "pages": [],
+      "totalPages": 1,
+      "totalElements": 1,
+      "sortedBy": "Ejemplo",
+      "availableSortingMethods": [
+        "Ejemplo",
+        "Ejemplo"
+      ]
+    },
+    "search": {
+      "keyword": {
+        "value": "archivo",
+        "normalizedJobTitleIds": []
+      },
+      "countryIds": [],
+      "provinceIds": [
+        "Ejemplo",
+        "Ejemplo"
+      ],
+      "cityIds": [],
+      "teleworkingIds": [
+        "Ejemplo",
+        "Ejemplo"
+      ],
+      "categoryIds": [],
+      "subcategoryIds": [],
+      "educationIds": [],
+      "workdayIds": [],
+      "contractTypeIds": [],
+      "segmentId": null,
+      "salary": null,
+      "experience": null,
+      "sinceDate": "Ejemplo",
+      "onlyForeignCountry": false,
+      "sortBy": "Ejemplo",
+      "location": {
+        "countries": [],
+        "provinces": [
+          {
+            "id": 1001,
+            "value": "Ejemplo",
+            "label": "Ejemplo"
+          },
+          {
+            "id": 1001,
+            "value": "Ejemplo",
+            "label": "Ejemplo"
+          }
+        ]
+      }
+    },
+    "overview": {
+      "totalElements": 1,
+      "title": "Guía de museo",
+      "keyword": {
+        "value": "Ejemplo",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo"
+      },
+      "countries": [],
+      "provinces": [
+        {
+          "value": "Ejemplo",
+          "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Guía de museo"
+        },
+        {
+          "value": "Ejemplo",
+          "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Guía de museo"
+        }
+      ],
+      "cities": []
+    },
+    "metadata": {
+      "title": "Guía de museo",
+      "metaKeywords": "Ejemplo",
+      "metaDescription": "Ejemplo",
+      "canonicalUrl": "Ejemplo",
+      "activeExperiments": []
+    },
+    "segmentation": {},
+    "companyLogos": {},
+    "me": {},
+    "searchId": 1001,
+    "eligibleForAutomaticAlertCreation": false,
+    "trackingProperties": {}
+  },
+  "error": null
+}

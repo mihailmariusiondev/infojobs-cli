@@ -1,0 +1,83 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "jobTitles": [
+      {
+        "normalizationIds": [
+          "Ejemplo"
+        ],
+        "label": "Ejemplo"
+      },
+      {
+        "normalizationIds": [
+          "Ejemplo"
+        ],
+        "label": "Ejemplo"
+      }
+    ],
+    "remoteWork": [
+      {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      },
+      {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      }
+    ],
+    "locations": {
+      "countries": [
+        {
+          "id": 1001,
+          "value": "Ejemplo",
+          "label": "Ejemplo"
+        }
+      ],
+      "provinces": [],
+      "cities": [
+        {
+          "id": 1001,
+          "value": "Ejemplo",
+          "label": "Ejemplo"
+        }
+      ]
+    },
+    "contractTypes": [
+      {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      },
+      {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      }
+    ],
+    "workdays": [
+      {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      }
+    ],
+    "salary": {
+      "minAmount": 1,
+      "period": {
+        "id": 1001,
+        "value": "Ejemplo",
+        "order": 1,
+        "key": "EXAMPLE"
+      },
+      "showWithoutSalary": true
+    }
+  }
+}

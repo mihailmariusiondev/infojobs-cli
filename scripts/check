@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Offline checks: abbreviated execution flags are rejected, counts are current, fixtures exist. No network.
+set -u
+cd "$(dirname "$0")/.."
+fail=0
+for args in "apply 123 --cv profile --sen" "apply 123 --cv profile --se" "cv-update --text-file x --com" "cv-update --text-file x --comm" "profile-update --fields-file x --con" "profile-update --fields-file x --conf"; do
+  out=$(./infojobs $args 2>&1); code=$?
+  [ "$code" = 2 ] && grep -q '"code": "usage"' <<<"$out" || { echo "FAIL not rejected: infojobs $args (exit $code)"; fail=1; }
+done
+# write_happened follows the write stages, not the exit code
+uv run --quiet --with websocket-client==1.9.0 --with beautifulsoup4==4.15.0 python3 - <<'PY' || fail=1
+import importlib.machinery, importlib.util, sys
+sys.path.insert(0, ".")
+spec = importlib.util.spec_from_loader("cli", importlib.machinery.SourceFileLoader("cli", "infojobs"))
+cli = importlib.util.module_from_spec(spec); spec.loader.exec_module(cli)
+import transport as t
+def happened(stages, code):
+    t.WRITES.clear(); t.WRITES.update(stages)
+    return cli.envelope(code, failure={"code": "x"})["error"]
+e = happened({}, 3); assert e["write_happened"] is False and e["retryable"] is True
+e = happened({t.CONSENT_ACCEPT: "landed", t.APPLY_POST: "rejected"}, 4); assert e["write_happened"] is True and not e["retryable"]
+e = happened({t.CV_UPDATE: "sent"}, 4); assert e["write_happened"] is None and not e["retryable"]
+assert cli.envelope(4, failure={"code": "write_unverified"})["outcome"] == "write_unverified"
+PY
+python3 scripts/coverage.py --check || fail=1
+./infojobs drift >/dev/null || { echo "FAIL drift"; fail=1; }
+[ "$fail" = 0 ] && echo "ok"
+exit "$fail"

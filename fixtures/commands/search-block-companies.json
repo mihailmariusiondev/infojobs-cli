@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Search block companies</h1><form method=\"post\" action=\"/candidate/settings/settings-privacy/search-block-companies.xhtml\"><input name=\"page\" value=\"\"><input name=\"queryId\" value=\"\"><input name=\"nombreBusqueda\" value=\"\"><input name=\"provincias\" value=\"\"></form></main></body></html>",
+  "error": null
+}

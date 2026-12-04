@@ -1,0 +1,30 @@
+# Changelog
+
+## Unreleased
+- Replace candidate and account fixtures with fictional examples, including the PDF.
+- Require Python 3.11.5 or later for the patched Soup Sieve dependency.
+
+- Open and close a dedicated Chrome tab for reads. Keep refreshed gateway tokens in memory and renew them ahead of expiry.
+- Add fixture and live task selftests. Drift rows identify the failing command and field.
+- Check discovered offers until selftest finds screening questions. Mark the check as not applicable when none are present and report unexpected application form changes as drift.
+- Warn by default about missing, null, empty or differently typed optional fields. Build the offer detail schema from multiple recorded offers.
+- Report login redirects and rate limits separately so a read retry follows the appropriate next step.
+- Resume a lapsed InfoJobs session instead of failing with `login_required`: a read bounced to the OAuth authorize URL, or answered 401 by the site, loads the authorize URL once in the CLI's own tab and retries once.
+
+- **Breaking preview change.** `apply`, `cv-update` and `profile-update` preview offline by default, with or without `--dry-run`. They use `--form-file` or a saved local form. Use `--live-form` to read and save a current form through Chrome.
+
+- **Breaking change.** Removed `segmentation`, an advertising and analytics payload, and six duplicate advanced command names. Use `recommended` for `home-recommendations`, `alerts` for `saved-searches`, `alert-offers` for `search-offers-for-alert`, `recent-searches` for `last-searches`, `new-offers` for `searches-new-offers`, and `companies NAME` for `search-companies --query q=NAME`.
+
+- `alert-create`: the api-only `create-alert` as a task command (preview only, like the other alert writes).
+- `alerts --parsed`: `{items, count}` with each alert's id, name, creation date and search link instead of the raw HTML page.
+
+## 1.1.0 (2026-11-29)
+
+- Task layer: `infojobs --help` lists only 34 task commands grouped by job-hunt task; new task names `recommended`, `application-hide`, `alerts`, `alert-offers`, `alert-rename`, `alert-delete`, `recent-searches`, `new-offers` and `companies` over existing routes. Write task commands are previews only.
+- `infojobs api --help` lists the endpoint layer; every endpoint command keeps its name and output and still works as `infojobs COMMAND`.
+- `offer-data` accepts the `of-i…` token of an offer URL.
+- MIT licence, security policy.
+
+## 1.0.0 (2026-11-28)
+
+- First packaged release: named commands for the recorded candidate web endpoints, envelope v2 and the family exit table, previews before every write, `doctor`, `drift`, offline test suite.

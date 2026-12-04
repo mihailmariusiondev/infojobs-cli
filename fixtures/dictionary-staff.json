@@ -1,0 +1,51 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "id": "<redacted>",
+    "items": [
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      },
+      {
+        "id": 0,
+        "key": "<redacted>",
+        "order": 0,
+        "value": "<redacted>"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "id": "cccccccccccccccccccccccccccccc",
+    "name": "Ejemplo",
+    "text": "Me interesa contribuir al equipo del museo."
+  }
+}

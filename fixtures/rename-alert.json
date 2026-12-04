@@ -1,0 +1,12 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/candidate/savedSearches/edit_saved_searches_name.xhtml",
+  "fields": [
+    "idAlerta",
+    "textAlerta"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

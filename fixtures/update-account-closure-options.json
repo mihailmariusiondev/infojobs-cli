@@ -1,0 +1,14 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/candidate/settings/settings-cancel-account/update-opciones-baja.xhtml",
+  "fields": [
+    "desactivar_push",
+    "eliminar_candidaturas",
+    "ocultar_cv",
+    "xsrfa"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

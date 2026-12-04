@@ -1,0 +1,274 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "offers": [
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLogo": "https://example.invalid/logo.png",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [
+          "Ejemplo"
+        ],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      },
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "salary": {
+          "range": {
+            "min": 1,
+            "max": 1
+          },
+          "period": "Ejemplo",
+          "currency": "Ejemplo",
+          "type": "Ejemplo"
+        },
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      },
+      {
+        "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo",
+        "description": "Catalogación y conservación de colecciones.",
+        "city": "Madrid",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contractType": "Ejemplo",
+        "salary": {
+          "range": {
+            "min": 1,
+            "max": 1
+          },
+          "period": "Ejemplo",
+          "currency": "Ejemplo",
+          "type": "Ejemplo"
+        },
+        "workday": "Ejemplo",
+        "teleworking": "Ejemplo",
+        "publishedAt": "2025-02-08T10:00:00Z",
+        "companyName": "Museo Ejemplo",
+        "companyLogo": "https://example.invalid/logo.png",
+        "companyLink": "/museo-ejemplo",
+        "states": [
+          "Ejemplo"
+        ],
+        "upsellings": [],
+        "executive": false,
+        "newBOId": "Ejemplo"
+      }
+    ],
+    "aggregation": {
+      "province": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        }
+      ],
+      "city": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "teleworking": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "category": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        }
+      ],
+      "education": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "workday": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "contractType": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ],
+      "segment": [],
+      "country": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        },
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ]
+    },
+    "navigation": {
+      "self": 1,
+      "next": 1,
+      "pages": [
+        1,
+        1
+      ],
+      "totalPages": 1,
+      "totalElements": 1,
+      "sortedBy": "Ejemplo",
+      "availableSortingMethods": [
+        "Ejemplo",
+        "Ejemplo"
+      ]
+    },
+    "search": {
+      "keyword": {
+        "value": "Ejemplo",
+        "normalizedJobTitleIds": []
+      },
+      "countryIds": [],
+      "provinceIds": [],
+      "cityIds": [],
+      "teleworkingIds": [],
+      "categoryIds": [],
+      "subcategoryIds": [],
+      "educationIds": [],
+      "workdayIds": [],
+      "contractTypeIds": [],
+      "segmentId": null,
+      "salary": null,
+      "experience": null,
+      "sinceDate": "Ejemplo",
+      "onlyForeignCountry": false,
+      "sortBy": "Ejemplo",
+      "location": {
+        "countries": [],
+        "provinces": []
+      }
+    },
+    "overview": {
+      "totalElements": 1,
+      "title": "Guía de museo",
+      "keyword": {
+        "value": "Ejemplo",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo"
+      },
+      "countries": [],
+      "provinces": [],
+      "cities": []
+    },
+    "metadata": {
+      "title": "Guía de museo",
+      "metaKeywords": "Ejemplo",
+      "metaDescription": "Ejemplo",
+      "canonicalUrl": "Ejemplo",
+      "activeExperiments": []
+    },
+    "segmentation": {},
+    "companyLogos": {},
+    "me": {},
+    "searchId": 1001,
+    "eligibleForAutomaticAlertCreation": false,
+    "trackingProperties": {}
+  },
+  "error": null
+}

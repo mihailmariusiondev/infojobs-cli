@@ -1,0 +1,4 @@
+# Copy to ${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config.
+INFOJOBS_CDP_PORT=9222
+INFOJOBS_READ_INTERVAL=0
+# INFOJOBS_CDP_LOCK=/absolute/path/to/chrome.lock

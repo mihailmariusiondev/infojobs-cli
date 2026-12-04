@@ -1,0 +1,5 @@
+{
+  "http": 200,
+  "kind": "html_body",
+  "body": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Watching companies</h1><form method=\"post\" action=\"/candidate/settings/settings-privacy/update-companies.xhtml\"><input name=\"checkPrivacidad\" value=\"\"><input name=\"xsrfa\" value=\"\"></form></main></body></html>"
+}

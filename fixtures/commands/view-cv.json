@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>CV de ejemplo</title></head><body><main><h1>Alex Example Fiction</h1><p>Catalogación y conservación de colecciones.</p></main></body></html>",
+  "error": null
+}

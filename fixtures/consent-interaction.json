@@ -1,0 +1,16 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": [
+    {
+      "name": "Ejemplo",
+      "accepted": true,
+      "zone": null
+    },
+    {
+      "name": "Ejemplo",
+      "accepted": false,
+      "zone": null
+    }
+  ]
+}

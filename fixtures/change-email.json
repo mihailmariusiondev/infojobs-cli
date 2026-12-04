@@ -1,0 +1,15 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/security/accounts/login-modify/modify-email-responsive-run.xhtml",
+  "fields": [
+    "email",
+    "password"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "query": {
+    "j_clientId": "empleo_ij"
+  },
+  "expected_output_kind": "preview"
+}

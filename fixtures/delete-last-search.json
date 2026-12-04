@@ -1,0 +1,11 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/jobsearch/last-offer-search/delete-last-offer-search.xhtml",
+  "fields": [
+    "idSearch"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

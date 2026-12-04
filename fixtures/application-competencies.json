@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "url": "https://example.invalid/",
+    "completed": false,
+    "report": null,
+    "consentForApply": false
+  }
+}

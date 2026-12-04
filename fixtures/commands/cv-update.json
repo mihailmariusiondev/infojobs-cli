@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/candidate/cv/cv-edit/text-cv-run.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "textCvData",
+        "Alex Example. Catalogación y conservación de colecciones."
+      ],
+      [
+        "codeCV",
+        "cccccccccccccccccccccccccccccc"
+      ],
+      [
+        "xsrfa",
+        "<redacted>"
+      ]
+    ],
+    "body": "textCvData=Alex+Example.+Catalogaci%F3n+y+conservaci%F3n+de+colecciones.&codeCV=example&xsrfa=%3Credacted%3E"
+  },
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/candidate/settings/settings-privacy/update-companies.xhtml",
+  "fields": [
+    "checkPrivacidad",
+    "xsrfa"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}
