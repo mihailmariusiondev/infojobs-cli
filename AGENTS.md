@@ -1,10 +1,21 @@
-# InfoJobs CLI
+# infojobs-cli
+InfoJobs candidate CLI through the user's signed-in Chrome: search, applications, CV and profile reads, plus explicit write commands.
+Skill: `skill/SKILL.md`
 
-Command-line client for InfoJobs candidate reads and explicit application and CV actions through the user's signed-in Chrome.
+## Commands
+| Task | Command |
+|------|---------|
+| Test | `uv sync --locked --python 3.12 && uv run --locked pytest` |
+| Test one | `uv run --locked pytest tests/test_cli.py -k <name>` |
+| Offline contract checks | `scripts/check` |
+| README command table | `uv run --locked python scripts/command-inventory.py --write` (`--check` is what CI runs) |
+| Build | `uv build --wheel` |
 
-- `infojobs` contains the CLI and command dispatch. `transport.py` handles Chrome and HTTP. `pages.py` parses HTML. `read_schema.py` and `selftest.py` check response contracts.
-- `endpoints.json` describes the routes. `fixtures/` contains synthetic examples. `tests/` uses a fake Chrome with sockets disabled.
-- Use `uv sync --locked` to install development dependencies and `uv run --locked pytest` for offline tests. Build a wheel with `uv build --wheel`.
-- After changing CLI help, run `uv run --locked --python 3.12 python scripts/command-inventory.py --write`. Run the same script with `--check` to check the README.
-- Keep the JSON envelope and explicit write flags compatible. Test writes through the fake Chrome only.
-- Never commit personal data. Keep configuration in `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` or environment variables. Keep browser sessions and saved forms local.
+## Runtime
+- `uv`, Python >=3.11.5. Real use needs Chrome with remote debugging and an InfoJobs session; tests use a fake Chrome.
+
+## Gotchas
+- The CLI is the root file `infojobs`; `transport.py`, `pages.py`, `read_schema.py`, `selftest.py` are mapped into the wheel by `pyproject.toml`.
+- Settings `INFOJOBS_CDP_PORT` (Chrome DevTools port), `INFOJOBS_READ_INTERVAL`, `INFOJOBS_CDP_LOCK`: environment first, then `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config`. Saved forms go to `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli`.
+- Only `apply --send` and CV/profile `--commit` write; every other write command previews. Keep the JSON envelope stable and test writes only through the fake Chrome.
+- `doctor --live` and `--live-form` read the real Chrome tab: manual only.
