@@ -2,3 +2,5 @@
 INFOJOBS_CDP_PORT=9222
 INFOJOBS_READ_INTERVAL=0
 # INFOJOBS_CDP_LOCK=/absolute/path/to/chrome.lock
+# INFOJOBS_TRANSPORT=auto          # chrome | http | auto (HTTP once `infojobs auth login` stored cookies)
+# INFOJOBS_USER_AGENT=...         # User-Agent of the HTTP transport

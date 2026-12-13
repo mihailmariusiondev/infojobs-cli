@@ -5,7 +5,7 @@ description: Use the InfoJobs candidate CLI to search offers, read application o
 
 # InfoJobs CLI
 
-1. Run `infojobs doctor` and `infojobs --help`. Use `infojobs doctor --live` to check Chrome and the session (no InfoJobs tab needs to be open). If the CLI reports `login_required`, sign in to InfoJobs in the configured Chrome profile.
+1. Run `infojobs doctor` and `infojobs --help`. Use `infojobs doctor --live` to check the session (no InfoJobs tab needs to be open). Reads go over HTTP once `infojobs auth login --from-chrome` (or `--cookie-file`) stored the cookies; writes keep using Chrome. If the CLI reports `login_required`, sign in to InfoJobs in the configured Chrome profile.
 2. Run `infojobs COMMAND --help` for the exact arguments. For less common reads, use `infojobs api --help`. The [endpoint catalogue](../docs/endpoints.md) describes the routes and examples.
 3. Keep account output, saved forms and CV downloads private. For a live read, stop on a challenge or waiting-room response and follow the reported cool-down.
 

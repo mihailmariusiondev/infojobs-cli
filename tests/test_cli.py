@@ -25,6 +25,8 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run")); (tmp_path / "run").mkdir()
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))  # never the real owner config
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))  # nor the real cookie file
+    monkeypatch.delenv("INFOJOBS_TRANSPORT", raising=False)
     monkeypatch.delenv("INFOJOBS_BROWSER_CMD", raising=False)
     monkeypatch.syspath_prepend(str(ROOT))
     for name in ("transport", "pages"):
@@ -903,3 +905,118 @@ def test_questions_parse_text_and_choices(cli):
         {"field": "preg_sample", "prompt": "Available?", "type": "choice",
          "options": [{"value": "1", "label": "Sí"}], "only_yes_options": True},
     ]
+
+
+# --- HTTP transport (cookie file, no Chrome): http_send is replaced by a recorder, the jar and header logic are real ---
+
+COOKIES = [{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1},
+           {"name": "other", "value": "x", "domain": ".example.com", "path": "/", "secure": True, "expires": -1}]
+
+
+def login(cli, capsys, monkeypatch, tmp_path):
+    f = tmp_path / "cookies.json"; f.write_text(json.dumps(COOKIES))
+    return run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))
+
+
+def http_calls(cli, monkeypatch, replies):
+    """Replace the socket layer; `replies` maps a URL prefix to (status, headers, body) or a callable(jar) -> that."""
+    seen = []
+
+    def send(jar, method, url, headers, body=None):
+        seen.append((method, url, headers, body, {c.name: c.value for c in jar}))
+        for prefix, reply in replies.items():
+            if url.startswith(prefix):
+                status, hdrs, text = reply(jar) if callable(reply) else reply
+                return status, hdrs, text.encode() if isinstance(text, str) else text
+        raise AssertionError(url)
+    monkeypatch.setattr(cli.transport, "http_send", send)
+    return seen
+
+
+def test_auth_login_keeps_only_infojobs_cookies_privately(cli, capsys, monkeypatch, tmp_path):
+    code, env = login(cli, capsys, monkeypatch, tmp_path)
+    assert code == 0 and env["data"]["cookies"] == 1
+    jar = cli.transport.jar_file()
+    assert oct(jar.stat().st_mode & 0o777) == "0o600" and "fake-ij" in jar.read_text() and "example.com" not in jar.read_text()
+    code, env = run(cli, capsys, monkeypatch, "auth", "status")
+    assert env["data"]["cookie_names"] == ["IJS"] and env["data"]["transport"] == "http" and "fake-ij" not in json.dumps(env)
+    code, env = run(cli, capsys, monkeypatch, "auth", "logout")
+    assert not jar.exists() and cli.transport.http_mode() is False
+
+
+def test_auth_login_rejects_foreign_or_missing_source(cli, capsys, monkeypatch, tmp_path):
+    f = tmp_path / "c.json"; f.write_text(json.dumps(COOKIES[1:]))
+    assert run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))[0] == 2
+    assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 2
+
+
+def test_read_over_http_never_touches_chrome(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, json.dumps(json.loads((FIXTURES / "cv-list.json").read_text())["body"]))})
+    monkeypatch.setattr(cli.transport, "current_page", lambda: pytest.fail("Chrome tab opened"))
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 0 and env["data"][0]["cvCode"] == "c" * 30 and cli.calls == []
+    method, url, headers, body, cookies = seen[0]
+    assert method == "GET" and cookies == {"IJS": "fake-ij"} and "Chrome/" in headers["User-Agent"] and "Origin" not in headers
+
+
+def test_http_gateway_read_carries_bearer_and_origin(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    token = ".".join(["e30", "eyJleHAiOjk5OTk5OTk5OTl9", "sig"])  # JWT-shaped, built so no scanner takes it for a key
+    seen = http_calls(cli, monkeypatch, {
+        "https://www.infojobs.net/security/microservices": (200, {"content-type": "application/json"}, json.dumps({"token": token})),
+        "https://candidate-web.gw.infojobs.net/": lambda jar: (200, {"content-type": "application/json"}, "{}") if seen_bearer() else (401, {}, "")})
+    seen_bearer = lambda: any("X-Adevinta-Bearer" in c[2] for c in seen if "gw.infojobs.net" in c[1])
+    run(cli, capsys, monkeypatch, "cv-attachment")
+    gateway = [c for c in seen if "gw.infojobs.net" in c[1]][-1]
+    assert gateway[2]["X-Adevinta-Bearer"] == token and gateway[2]["Origin"] == "https://www.infojobs.net" and gateway[2]["X-Schibsted-Tenant"] == "infojobs"
+
+
+def test_http_cookie_rotation_is_saved(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    def rotate(jar):
+        jar.set_cookie(cli.transport.http.cookiejar.Cookie(0, "IJS", "rotated", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
+        return 200, {"content-type": "application/json"}, "[]"
+    http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": rotate})
+    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 0
+    assert "rotated" in cli.transport.jar_file().read_text()
+
+
+def test_http_challenge_stops_with_a_cool_down(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/": (403, {"cf-mitigated": "challenge"}, "<title>Just a moment</title>")})
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 5 and env["error"]["code"] == "challenge"
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 5 and env["error"]["code"] == "retry_after" and len(seen) == 1
+
+
+def test_http_lapsed_session_resumes_through_the_oauth_redirects(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    authorize = "https://accounts.infojobs.net/oauth/user/authorize?client_id=empleo_ij&response_type=code"
+    state = {"lapsed": True}
+    def curriculum(jar):
+        return (302, {"location": authorize}, "") if state["lapsed"] else (200, {"content-type": "application/json"}, "[]")
+    def chain(jar):
+        state["lapsed"] = False
+        return 302, {"location": "https://www.infojobs.net/candidate/dashboard.xhtml"}, ""
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": curriculum, "https://accounts.infojobs.net/oauth": chain,
+                                         "https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html"}, "<html></html>")})
+    monkeypatch.setattr(cli.transport, "resume_session", cli.resume_session)  # the real one (the fixture records instead)
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 0 and [c[1].split("?")[0] for c in seen] == [
+        "https://www.infojobs.net/webapp/curriculum", "https://accounts.infojobs.net/oauth/user/authorize",
+        "https://www.infojobs.net/candidate/dashboard.xhtml", "https://www.infojobs.net/webapp/curriculum"]
+
+
+def test_http_document_read_decodes_by_meta_and_writes_keep_chrome(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    page = '<html><head><meta charset="iso-8859-15"></head><body>\u20ac</body></html>'.encode("iso-8859-15")
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html; charset=windows-1252"}, page)})
+    with monkeypatch.context() as patch:
+        patch.setattr(cli.transport, "read_document", lambda *a: pytest.fail("Chrome navigated"))
+        assert cli.transport.document_request("/candidate/dashboard.xhtml")["body"].endswith("\u20ac</body></html>")
+    # a write is not routed over HTTP: it still needs the Chrome tab
+    monkeypatch.setattr(cli.transport, "http_fetch", lambda spec: pytest.fail("write sent over HTTP"))
+    cli.transport.fetch_once(cli.transport.CV_UPDATE, fields={"a": "b"})
+    assert cli.calls and len(seen) == 1

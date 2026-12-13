@@ -13,6 +13,17 @@ python3 -m pip install .
 
 Run `infojobs doctor` and `infojobs selftest` for local checks. Both work without Chrome or an InfoJobs account.
 
+## Connect without a browser (HTTP transport)
+
+Import the site's cookies once; reads then go over plain HTTP with that cookie file, and Chrome is not needed again until the session needs a real sign-in.
+
+```sh
+infojobs auth login --cookie-file cookies.json    # or --cookie-file - for stdin, or --from-chrome (one CDP read)
+infojobs doctor --live
+```
+
+The file is a JSON list of cookies (`name`, `value`, `domain`, `path`, `secure`, `expires`). It is stored 0600 under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/cookies.json`; rotated cookies the site sets are written back. `infojobs auth status` shows the cookie names, `auth logout` deletes the file. Writes (`apply --send`, CV and profile `--commit`) still use the Chrome transport below. `INFOJOBS_TRANSPORT=chrome|http|auto` forces one (default `auto`: HTTP once the cookie file exists). A lapsed session is renewed over HTTP through the OAuth redirects; if that fails the command reports `login_required`, and importing fresh cookies fixes it.
+
 ## Connect Chrome
 
 Start Chrome with a dedicated profile and a local DevTools port. Open InfoJobs in that browser and sign in.
@@ -29,6 +40,8 @@ infojobs cv-list
 |---|---|---|
 | `INFOJOBS_CDP_PORT` | `9222` | Local DevTools port |
 | `INFOJOBS_CDP_LOCK` | unset | Optional lock shared with other local Chrome clients |
+| `INFOJOBS_TRANSPORT` | `auto` | `chrome`, `http` or `auto` (HTTP once a cookie file exists) |
+| `INFOJOBS_USER_AGENT` | recent Chrome on Linux | User-Agent of the HTTP transport; use the one of the browser the cookies came from |
 | `INFOJOBS_READ_INTERVAL` | `0` | Minimum seconds between requests. Live selftest uses at least 10 |
 
 ## Examples
@@ -157,6 +170,8 @@ Companies and account:
 Setup:
   doctor [--live]
       Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.
+  auth [--cookie-file FILE] [--from-chrome] {login,status,logout}
+      Import, check or drop the cookie file the HTTP transport uses (no Chrome needed afterwards).
   drift [--live]
       Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).
   selftest [--live]

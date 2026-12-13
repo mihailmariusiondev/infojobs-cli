@@ -17,6 +17,7 @@ TASK_DESCRIPTIONS = {
     "alert-rename": "Preview renaming an alert by id.",
     "application-hide": "Preview hiding an application from the candidate list.",
     "doctor": "Check local setup; --live also checks the signed-in session with one read.",
+    "auth": "Import, check or drop the cookie file of the HTTP transport.",
     "selftest": "Exercise the task reads offline or through the signed-in browser.",
     "drift": "Check recorded fixtures or compare public assets with their pinned copies.",
 }

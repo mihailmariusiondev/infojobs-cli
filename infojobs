@@ -585,9 +585,9 @@ def doctor(args):
     data = {
         "python": sys.version.split()[0],
         "dependencies": {name: version(name) for name in ("websocket-client", "beautifulsoup4")},
-        "secrets": {"names": [], "note": "None used. Auth is the signed-in Chrome session on CDP."},
+        "secrets": {"names": [], "note": "None used. Auth is the cookie file of `infojobs auth login` (HTTP transport) or the signed-in Chrome session on CDP."},
         "config": {"file": transport.CONFIG_FILE, "exists": os.path.isfile(transport.CONFIG_FILE), "INFOJOBS_CDP_PORT": transport.PORT},
-        "auth_source": "chrome-session",
+        "auth_source": "cookie-file" if transport.http_mode() else "chrome-session",
         "exit_codes": {code: {"outcome": name, "meaning": step} for code, (name, _, step) in EXITS.items()},
         "commands": {"routes": sum("representation" in route for route in routes), "endpoint_inventory": "endpoints.json"},
         "state": {
@@ -606,12 +606,13 @@ def doctor(args):
         live["chrome"] = True
         live["queue_fair"] = any("queue-fair.net" in url for url in found)
 
-    try:
-        read_tabs()
-    except Failure:
-        raise Failure("chrome_unreachable", 3, data=data) from None
-    if live["queue_fair"]:
-        transport.halt("queue_fair")
+    if not transport.http_mode():
+        try:
+            read_tabs()
+        except Failure:
+            raise Failure("chrome_unreachable", 3, data=data) from None
+        if live["queue_fair"]:
+            transport.halt("queue_fair")
     try:
         cv_list(args)  # the same cookie check every read relies on; a lapsed one is resumed, a dead one is login_required
     except Failure as exc:
@@ -620,6 +621,24 @@ def doctor(args):
         raise
     live["session"] = True
     return data
+
+
+def auth(args):
+    """Manage the cookie file the HTTP transport reads. Cookie values are never printed."""
+    path = transport.jar_file()
+    if args.operation == "login":
+        if args.from_chrome == bool(args.cookie_file):
+            raise Failure("login_needs_one_source", 2)
+        entries = transport.cookies_from_chrome() if args.from_chrome else json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
+        return {"cookies": transport.import_cookies(entries), "file": str(path)}
+    if args.operation == "logout":
+        path.unlink(missing_ok=True)
+        return {"file": str(path), "present": False}
+    try:
+        names = sorted({e["name"] for e in json.loads(path.read_text())})
+    except (OSError, ValueError, KeyError, TypeError):
+        names = []
+    return {"file": str(path), "present": path.exists(), "cookie_names": names, "transport": "http" if transport.http_mode() else "chrome"}
 
 
 def drift(args):
@@ -663,7 +682,7 @@ TASKS = {
     "CV and profile": ["cv-list", "cv", "cv-update", "profile-update", "download-cv", "cv-attachment", "cv-viewers"],
     "Cover letters": ["cover-letters", "cover-letter", "add-cover-letter", "update-cover-letter", "delete-cover-letter"],
     "Companies and account": ["companies", "account-settings"],
-    "Setup": ["doctor", "drift", "selftest"],
+    "Setup": ["doctor", "auth", "drift", "selftest"],
 }
 # Task names over one endpoint route: name -> (route command, help, positional arguments as (name, native query or form key)).
 ALIASES = {
@@ -743,6 +762,10 @@ def main():
 
     command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.", doctor).add_argument(
         "--live", action="store_true", help="Check Chrome, the waiting room and the signed-in session with one CV-list read through the CLI's own tab (no InfoJobs tab needed)")
+    sub = command("auth", "Import, check or drop the cookie file the HTTP transport uses (no Chrome needed afterwards).", auth)
+    sub.add_argument("operation", choices=["login", "status", "logout"])
+    sub.add_argument("--cookie-file", metavar="FILE", help="login: JSON list of cookies (name, value, domain, path, secure, expires), or - for stdin")
+    sub.add_argument("--from-chrome", action="store_true", help="login: read the InfoJobs cookies once from the signed-in Chrome (INFOJOBS_CDP_PORT)")
     command("drift", "Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).", drift).add_argument(
         "--live", action="store_true", help="Fetch each evidence bundle once and compare its hash and route literals")
     def run_selftest(args):

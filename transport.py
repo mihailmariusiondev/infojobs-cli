@@ -2,6 +2,7 @@
 
 import base64
 import fcntl
+import http.cookiejar
 import json
 import os
 import random
@@ -11,8 +12,9 @@ import unicodedata
 from contextlib import closing, contextmanager
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import quote_plus, urlsplit
-from urllib.request import ProxyHandler, Request, build_opener
+from urllib.error import HTTPError
+from urllib.parse import quote_plus, urljoin, urlsplit
+from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import uuid4
 
 from websocket import WebSocketException, create_connection
@@ -306,10 +308,202 @@ def unauthenticated(origin, write):
     return Failure("auth_or_challenge", 3, http=401)
 
 
+
+# --- HTTP transport: the same requests without Chrome, from a cookie file imported once (`infojobs auth login`) ---
+
+USER_AGENT = setting("INFOJOBS_USER_AGENT", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36")
+COOKIE_DOMAIN = "infojobs.net"
+
+
+def jar_file():
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "infojobs-cli" / "cookies.json"
+
+
+def http_mode():
+    """INFOJOBS_TRANSPORT=chrome|http|auto (default): auto uses HTTP once a cookie file exists, Chrome until then."""
+    mode = setting("INFOJOBS_TRANSPORT", "auto")
+    return mode == "http" or (mode == "auto" and jar_file().exists())
+
+
+def cookie_entries(jar):
+    return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": c.secure,
+             "expires": c.expires if c.expires else -1} for c in jar]
+
+
+def import_cookies(entries):
+    """Validate a CDP-shaped cookie list (name, value, domain, path, secure, expires) and keep only InfoJobs' cookies, 0600."""
+    keep = [e for e in entries if isinstance(e, dict) and isinstance(e.get("name"), str) and isinstance(e.get("value"), str)
+            and str(e.get("domain", "")).lstrip(".").endswith(COOKIE_DOMAIN)] if isinstance(entries, list) else []
+    if not keep:
+        raise Failure("invalid_cookie_file", 2)
+    save_jar(keep)
+    return len(keep)
+
+
+def save_jar(entries):
+    path = jar_file()
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_name(path.name + ".part")
+    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+        json.dump(entries, f)
+    os.replace(tmp, path)
+
+
+def load_jar():
+    try:
+        entries = json.loads(jar_file().read_text())
+    except OSError:
+        raise Failure("login_required", 3) from None
+    except ValueError:
+        raise Failure("invalid_cookie_file", 2) from None
+    jar = http.cookiejar.CookieJar()
+    for e in entries:
+        domain, expires = e["domain"], e.get("expires")
+        jar.set_cookie(http.cookiejar.Cookie(0, e["name"], e["value"], None, False, domain, True, domain.startswith("."),
+                                             e.get("path", "/"), True, bool(e.get("secure")), expires if expires and expires > 0 else None,
+                                             not expires or expires <= 0, None, None, {}))
+    return jar
+
+
+def cookies_from_chrome():
+    """One browser-level CDP read of the account cookies (what `auth login --from-chrome` imports); values never printed."""
+    try:
+        with build_opener(ProxyHandler({})).open(f"{CDP}/json/version", timeout=5) as response:
+            uri = json.load(response)["webSocketDebuggerUrl"]
+        with closing(create_connection(uri, suppress_origin=True, timeout=15)) as ws:
+            ws.send(json.dumps({"id": 1, "method": "Storage.getCookies"}))
+            while (event := json.loads(ws.recv())).get("id") != 1:
+                continue
+        return event["result"]["cookies"]
+    except (OSError, ValueError, KeyError, WebSocketException):
+        raise Failure("chrome_unreachable", 3) from None
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # a 3xx is read, never followed: the callers decide
+
+
+def http_send(jar, method, url, headers, body=None):
+    """One request; returns (status, lower-cased headers, bytes). Cookies go in and out through the jar."""
+    opener = build_opener(ProxyHandler({}), NoRedirect, HTTPCookieProcessor(jar))
+    try:
+        reply = opener.open(Request(url, data=body, method=method, headers=headers), timeout=18)
+    except HTTPError as error:
+        reply = error
+    with reply:
+        return reply.status, {key.lower(): value for key, value in reply.headers.items()}, reply.read()
+
+
+def browser_headers(referrer, *, document=False, api=False):  # api = cross-origin gateway call
+    major = re.search(r"Chrome/(\d+)", USER_AGENT)
+    version = major.group(1) if major else "0"
+    headers = {
+        "User-Agent": USER_AGENT, "Accept-Language": "es-ES,es;q=0.9,en;q=0.8", "Referer": referrer or ORIGIN + "/",
+        "sec-ch-ua": f'"Chromium";v="{version}", "Not-A.Brand";v="24", "Google Chrome";v="{version}"',
+        "sec-ch-ua-mobile": "?0", "sec-ch-ua-platform": '"Linux"',
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8" if document else "*/*",
+        "Sec-Fetch-Site": "same-site" if api else "same-origin",
+    }
+    if document:
+        headers.update({"Sec-Fetch-Dest": "document", "Sec-Fetch-Mode": "navigate", "Sec-Fetch-User": "?1", "Upgrade-Insecure-Requests": "1"})
+    else:
+        headers.update({"Sec-Fetch-Dest": "empty", "Sec-Fetch-Mode": "cors"})
+    if api:
+        headers["Origin"] = ORIGIN
+    return headers
+
+
+def decode_body(raw, content_type):
+    """The legacy pages send "charset=windows-1252" but their bytes are the ISO-8859-15 of their <meta> (same rule as the in-page fetch)."""
+    charset = (re.search(rb"<meta[^>]*charset\s*=\s*[\"']?([\w-]+)", raw[:8192], re.I) if "html" in content_type.lower() else None)
+    charset = charset.group(1).decode("ascii") if charset else (re.search(r"charset\s*=\s*[\"']?([\w-]+)", content_type, re.I) or [None, "utf-8"])[1]
+    try:
+        return raw.decode(charset, errors="replace")
+    except LookupError:
+        return raw.decode("utf-8", errors="replace")
+
+
+def http_fetch(spec):
+    """The result dict the in-page fetch returns, from a plain request. Reads only: writes keep the Chrome transport."""
+    jar = load_jar()
+    before = cookie_entries(jar)
+    cross_site = urlsplit(spec["url"]).hostname != urlsplit(ORIGIN).hostname
+    headers = {**browser_headers(spec["referrer"], api=cross_site),
+               **({"X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0"} if spec["api"] else {}),
+               **({"X-Adevinta-Bearer": spec["bearer"]} if spec["bearer"] else {}),
+               **({"X-Requested-With": "XMLHttpRequest"} if spec["xhr"] else {}),
+               **({"Content-Type": spec["contentType"]} if spec["contentType"] else {})}
+    try:
+        status, reply, raw = http_send(jar, "GET" if spec["body"] is None else "POST", spec["url"], headers,
+                                       None if spec["body"] is None else bytes(spec["body"]))
+    except OSError:
+        return {"error": "fetch_failed"}
+    if cookie_entries(jar) != before:
+        save_jar(cookie_entries(jar))
+    result = {"status": status, "kind": "basic", "retryAfter": reply.get("retry-after"), "challenge": reply.get("cf-mitigated") == "challenge",
+              "body": base64.b64encode(raw).decode("ascii") if spec["binary"] and 200 <= status < 300 else decode_body(raw, reply.get("content-type", ""))}
+    if 300 <= status < 400 and status != 304:
+        result.update(status=0, kind="opaqueredirect", networkStatus=status, location=reply.get("location"))
+    return result
+
+
+def http_document(url, fields, pace):
+    """Read one top-level document like read_document does through Chrome: no redirects followed, same stop rules."""
+    jar = load_jar()
+    before = cookie_entries(jar)
+    headers = browser_headers(None, document=True)
+    body = None
+    if fields is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        body = form_encoded(fields.items()).encode("ascii")
+    try:
+        status, reply, raw = http_send(jar, "GET" if body is None else "POST", url, headers, body)
+    except OSError:
+        raise Failure("chrome_request_failed", 3) from None
+    if cookie_entries(jar) != before:
+        save_jar(cookie_entries(jar))
+    if 300 <= status < 400 and status != 304:
+        destination = urlsplit(urljoin(url, reply.get("location", "")))
+        redirect_failure(pace, destination.geturl(), status)
+        return {"http": status, "location": destination._replace(query="", fragment="").geturl()}
+    if status in (403, 429) or reply.get("cf-mitigated") == "challenge":
+        block(pace, reply.get("retry-after"), status, "rate_limited" if status == 429 else "challenge")
+    if status == 401:
+        raise Failure("auth_or_challenge", 3, http=status)
+    if status != 200:
+        raise Failure("http_error", 4, http=status)
+    text = decode_body(raw, reply.get("content-type", ""))
+    if re.search(r"<title>[^<]*(?:Just a moment|Access Denied|Queue-Fair)", text[:12000], re.I):
+        block(pace, None, status, "challenge")
+    return {"http": status, "body": text}
+
+
+def http_resume(authorize_url):
+    """The OAuth authorize URL the legacy site bounced to, followed hop by hop with the jar (the SSO cookies renew the legacy ones)."""
+    with paced_request() as pace:
+        jar = load_jar()
+        url = authorize_url
+        for _ in range(8):
+            try:
+                status, reply, _raw = http_send(jar, "GET", url, browser_headers(None, document=True))
+            except OSError:
+                raise Failure("chrome_request_failed", 3) from None
+            if not (300 <= status < 400 and reply.get("location")):
+                break
+            url = urljoin(url, reply["location"])
+        save_jar(cookie_entries(jar))
+        redirect_failure(pace, url, status)
+        if urlsplit(url).hostname != urlsplit(ORIGIN).hostname:
+            raise Failure("login_required", 3, http=status)
+
+
 def resume_session(authorize_url):
     """The legacy site's cookies lapsed but the account SSO may still be alive: one top-level load of the
     authorize URL it redirected to lets Chrome follow the OAuth redirects (fetch with redirect=manual cannot)
     and set them again. Only loading that URL works: the dashboard shows the sign-in form instead."""
+    if http_mode():
+        return http_resume(authorize_url)
     with paced_request() as pace:
         target = open_tab()
         try:
@@ -363,6 +557,9 @@ def document_request(path, *, origin=ORIGIN, fields=None):
     if (origin, urlsplit(path).path) not in allowed or (fields is not None and (origin, path) != (ORIGIN, LEGACY_SEARCH)):
         raise Failure("unsupported_request", 2)
     def read():
+        if http_mode():
+            with paced_request() as pace:
+                return http_document(origin + path, fields, pace)
         with paced_request() as pace:
             target = open_tab()
             try:
@@ -498,8 +695,9 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
             or not referrer.startswith(APPLY_FORM + "?")))
     ):
         raise Failure("unsupported_request", 2)
-    target = current_page()
     write = fields is not None and path in WRITE_PATHS
+    over_http = http_mode() and not write
+    target = None if over_http else current_page()
     with paced_request() as pace:
         spec = {"url": origin + path, "body": None, "contentType": None,
                 "referrer": ORIGIN + referrer if referrer else None, "binary": binary,
@@ -511,7 +709,10 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
         if write:
             WRITES[path] = "sent"
         try:
-            result = evaluate(target, fr"""(async () => {{
+            if over_http:
+                result = http_fetch(spec)
+            else:
+                result = evaluate(target, fr"""(async () => {{
                 if (location.origin !== {json.dumps(ORIGIN)}) return {{error: "tab_changed"}};
                 const spec = {json.dumps(spec)};
                 try {{
