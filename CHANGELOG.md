@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- `doctor --live` checks the session through the CLI's own tab instead of requiring an open InfoJobs tab (`infojobs_tab_missing` is gone); a signed-out session is `login_required`. The `infojobs_tab` and `login_page` fields of its `live` object are replaced by `session`.
 - Replace candidate and account fixtures with fictional examples, including the PDF.
 - Require Python 3.11.5 or later for the patched Soup Sieve dependency.
 

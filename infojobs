@@ -59,8 +59,7 @@ EXITS = {
 # Session failures whose fix is specific; doctor --live points here instead of at itself.
 SESSION_STEPS = {
     "chrome_unreachable": "Start Chrome with --remote-debugging-port=INFOJOBS_CDP_PORT, then retry.",
-    "infojobs_tab_missing": "Open https://www.infojobs.net/ in that Chrome and sign in if needed, then retry.",
-    "login_required": "Sign in on the InfoJobs tab in that Chrome, then retry.",
+    "login_required": "Sign in to https://www.infojobs.net/ in that Chrome, then retry.",
 }
 FORM_STEP = "Supply --form-file or use --live-form to read and save the current form through Chrome."
 UNVERIFIED = "Check the account (infojobs applications, infojobs status, infojobs cv) before any retry. Never resend automatically."
@@ -573,7 +572,7 @@ def endpoint(args, route):
 
 
 def doctor(args):
-    """Offline by default. --live reads Chrome's local tab list once; it never opens a tab, launches a browser or calls InfoJobs."""
+    """Offline by default. --live reads Chrome's tab list, then checks the session as reads do: through the CLI's own tab, whether or not an InfoJobs tab is open."""
     def version(name):
         try:
             return metadata.version(name)
@@ -600,26 +599,26 @@ def doctor(args):
     }
     if not args.live:
         return data
-    live = data["live"] = {"chrome": False, "infojobs_tab": False, "queue_fair": False, "login_page": False}
+    live = data["live"] = {"chrome": False, "queue_fair": False, "session": False}
 
     def read_tabs():
         found = [target["url"] for target in tabs()]
         live["chrome"] = True
         live["queue_fair"] = any("queue-fair.net" in url for url in found)
-        mine = [url for url in found if url.startswith(ORIGIN + "/")]
-        live["infojobs_tab"] = bool(mine)
-        live["login_page"] = bool(mine) and all("login" in url for url in mine)
 
     try:
-        read_tabs()  # the one live request: Chrome's local tab list; nothing is sent to InfoJobs
+        read_tabs()
     except Failure:
         raise Failure("chrome_unreachable", 3, data=data) from None
     if live["queue_fair"]:
         transport.halt("queue_fair")
-    if not live["infojobs_tab"]:
-        raise Failure("infojobs_tab_missing", 3, data=data)
-    if live["login_page"]:
-        raise Failure("login_required", 3, data=data)
+    try:
+        cv_list(args)  # the same cookie check every read relies on; a lapsed one is resumed, a dead one is login_required
+    except Failure as exc:
+        if exc.error != "drift":
+            exc.data = data
+        raise
+    live["session"] = True
     return data
 
 
@@ -742,8 +741,8 @@ def main():
                               "only matches offers the employer tagged (teleworking not null): untagged remote "
                               "offers never match, so sweep unfiltered and read teleworking and the title")
 
-    command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check for a signed-in InfoJobs tab in Chrome.", doctor).add_argument(
-        "--live", action="store_true", help="Read Chrome's local tab list once: is there an InfoJobs tab, not on a login or waiting-room page (sends nothing to InfoJobs)")
+    command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.", doctor).add_argument(
+        "--live", action="store_true", help="Check Chrome, the waiting room and the signed-in session with one CV-list read through the CLI's own tab (no InfoJobs tab needed)")
     command("drift", "Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).", drift).add_argument(
         "--live", action="store_true", help="Fetch each evidence bundle once and compare its hash and route literals")
     def run_selftest(args):

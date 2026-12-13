@@ -16,7 +16,7 @@ TASK_DESCRIPTIONS = {
     "alert-delete": "Preview deleting an alert by id.",
     "alert-rename": "Preview renaming an alert by id.",
     "application-hide": "Preview hiding an application from the candidate list.",
-    "doctor": "Check local setup or inspect Chrome's InfoJobs tab.",
+    "doctor": "Check local setup; --live also checks the signed-in session with one read.",
     "selftest": "Exercise the task reads offline or through the signed-in browser.",
     "drift": "Check recorded fixtures or compare public assets with their pinned copies.",
 }

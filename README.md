@@ -23,7 +23,7 @@ infojobs doctor --live
 infojobs cv-list
 ```
 
-`doctor --live` reads Chrome's local tab list. `cv-list` checks the session against InfoJobs. Copy [config.example](config.example) to `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` to change the defaults. Matching environment variables take precedence.
+`doctor --live` reads Chrome's tab list and checks the session through the CLI's own tab, so no InfoJobs tab has to be open. A signed-out session reports `login_required`. Copy [config.example](config.example) to `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` to change the defaults. Matching environment variables take precedence.
 
 | Setting | Default | Purpose |
 |---|---|---|
@@ -156,7 +156,7 @@ Companies and account:
 
 Setup:
   doctor [--live]
-      Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check for a signed-in InfoJobs tab in Chrome.
+      Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.
   drift [--live]
       Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).
   selftest [--live]

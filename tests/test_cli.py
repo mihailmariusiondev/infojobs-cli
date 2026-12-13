@@ -290,19 +290,23 @@ def test_waiting_room_doctor_is_blocked_and_durable(cli, capsys, monkeypatch, tm
     assert (tmp_path / "state/infojobs-cli/rate").exists()
 
 
-def test_live_doctor_with_missing_tab_reads_once_and_never_navigates(cli, capsys, monkeypatch):
-    reads = []
-    monkeypatch.setattr(cli.transport, "tabs", lambda: reads.append(1) or [])
-    monkeypatch.setattr(cli, "tabs", lambda: reads.append(1) or [])
-    monkeypatch.setenv("INFOJOBS_BROWSER_CMD", "launcher-must-not-run")
-    def forbidden(*a, **k):
-        raise AssertionError("doctor --live must not open a tab or launch a browser")
-    for target in (cli, cli.transport):
-        monkeypatch.setattr(target, "open_tab", forbidden, raising=False)
-    monkeypatch.setattr(__import__("subprocess"), "run", forbidden)
+def test_live_doctor_without_an_infojobs_tab_checks_the_session_in_its_own_tab(cli, capsys, monkeypatch):
+    monkeypatch.setattr(cli.transport, "tabs", lambda: [])
+    monkeypatch.setattr(cli, "tabs", lambda: [])
+    cli.reply = lambda url, post: {"status": 200, "kind": "basic", "body": "[]", "retryAfter": None, "challenge": False}
     code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
-    assert (code, env["error"]["code"], len(reads), cli.calls) == (3, "infojobs_tab_missing", 1, [])
-    assert "www.infojobs.net" in env["error"]["next_step"]
+    assert (code, env["data"]["live"]) == (0, {"chrome": True, "queue_fair": False, "session": True})
+    assert cli.calls == [(cli.ORIGIN + cli.CV_LIST, False)]  # a read through the CLI's own tab, no InfoJobs tab needed
+
+
+def test_live_doctor_reports_a_logged_out_session_as_login_required(cli, capsys, monkeypatch):
+    def logged_out(_args):
+        raise cli.Failure("login_required", 3)
+    monkeypatch.setattr(cli, "cv_list", logged_out)
+    monkeypatch.setattr(cli, "tabs", lambda: [])
+    code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
+    assert (code, env["error"]["code"], env["data"]["live"]["session"]) == (3, "login_required", False)
+    assert "Sign in" in env["error"]["next_step"]
 
 
 def test_drift_live_reports_changed_bundle_bytes(cli, capsys, monkeypatch):

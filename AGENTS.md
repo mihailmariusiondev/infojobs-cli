@@ -18,4 +18,4 @@ Skill: `skill/SKILL.md`
 - The CLI is the root file `infojobs`; `transport.py`, `pages.py`, `read_schema.py`, `selftest.py` are mapped into the wheel by `pyproject.toml`.
 - Settings `INFOJOBS_CDP_PORT` (Chrome DevTools port), `INFOJOBS_READ_INTERVAL`, `INFOJOBS_CDP_LOCK`: environment first, then `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config`. Saved forms go to `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli`.
 - Only `apply --send` and CV/profile `--commit` write; every other write command previews. Keep the JSON envelope stable and test writes only through the fake Chrome.
-- `doctor --live` and `--live-form` read the real Chrome tab: manual only.
+- `doctor --live` and `--live-form` use the real Chrome session: manual only.
