@@ -586,7 +586,9 @@ def test_gateway_renews_before_expiry_and_only_retries_one_401(cli, monkeypatch)
 
 @pytest.mark.parametrize("reply,exit_code,error,step", [
     ({"status": 401}, 3, "auth_or_challenge", "Sign in"),
-    ({"status": 403}, 5, "challenge", "cool-down"),
+    ({"status": 403}, 5, "blocked", "cool-down"),  # a bare 403 is not a verified challenge
+    ({"status": 200, "body": "<title>Just a moment...</title>"}, 5, "challenge", "cool-down"),
+    ({"status": 200, "body": "<title>Access Denied</title>"}, 5, "blocked", "cool-down"),
     ({"status": 429, "retryAfter": "120"}, 5, "rate_limited", "infojobs doctor"),
     ({"status": 200, "challenge": True}, 5, "challenge", "cool-down"),
     ({"error": "fetch_failed"}, 3, "fetch_failed", "connection"),

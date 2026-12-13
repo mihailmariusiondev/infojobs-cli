@@ -267,6 +267,17 @@ def paced_request():
             last.touch()
 
 
+def block_kind(status, challenge=False):
+    """What to call a stop: only a seen challenge marker says «challenge»; a bare 403 is «blocked»."""
+    return "rate_limited" if status == 429 else "challenge" if challenge else "blocked"
+
+
+def page_block(text):
+    """The error code for a block page by its title («Just a moment» is a challenge; Access Denied and the queue are not), else None."""
+    m = re.search(r"<title>[^<]*(Just a moment|Access Denied|Queue-Fair)", text[:12000], re.I)
+    return m and ("challenge" if m.group(1).lower() == "just a moment" else "blocked")
+
+
 def block(pace, retry_after, http, error="rate_limited"):
     """403/429/challenge: persist a cool-down (Retry-After seconds or HTTP date, at least 60 s) and stop."""
     raw = str(retry_after or "").strip()
@@ -468,14 +479,14 @@ def http_document(url, fields, pace):
         redirect_failure(pace, destination.geturl(), status)
         return {"http": status, "location": destination._replace(query="", fragment="").geturl()}
     if status in (403, 429) or reply.get("cf-mitigated") == "challenge":
-        block(pace, reply.get("retry-after"), status, "rate_limited" if status == 429 else "challenge")
+        block(pace, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
     if status == 401:
         raise Failure("auth_or_challenge", 3, http=status)
     if status != 200:
         raise Failure("http_error", 4, http=status)
     text = decode_body(raw, reply.get("content-type", ""))
-    if re.search(r"<title>[^<]*(?:Just a moment|Access Denied|Queue-Fair)", text[:12000], re.I):
-        block(pace, None, status, "challenge")
+    if page_block(text):
+        block(pace, None, status, page_block(text))
     return {"http": status, "body": text}
 
 
@@ -617,7 +628,7 @@ def read_document(target, url, fields, pace):
                     status = details["status"]
                     headers = {key.lower(): value for key, value in details["headers"].items()}
                     if status in (403, 429) or headers.get("cf-mitigated") == "challenge":
-                        block(pace, headers.get("retry-after"), status, "rate_limited" if status == 429 else "challenge")
+                        block(pace, headers.get("retry-after"), status, block_kind(status, headers.get("cf-mitigated") == "challenge"))
                     if status == 401:
                         raise Failure("auth_or_challenge", 3, http=status)
                     if status != 200:
@@ -630,8 +641,8 @@ def read_document(target, url, fields, pace):
                     body = event["result"]["body"]
                     if event["result"].get("base64Encoded"):
                         body = base64.b64decode(body).decode("utf-8", errors="replace")
-                    if re.search(r"<title>[^<]*(?:Just a moment|Access Denied|Queue-Fair)", body[:12000], re.I):
-                        block(pace, None, details["status"], "challenge")
+                    if page_block(body):
+                        block(pace, None, details["status"], page_block(body))
                     return {"http": details["status"], "body": body}
     except (OSError, WebSocketException, KeyError, ValueError):
         raise Failure("chrome_request_failed", 3) from None
@@ -762,7 +773,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
             if write:
                 WRITES[path] = "rejected"
             block(pace, result.get("retryAfter"), network_status or result.get("status"),
-                  "rate_limited" if network_status == 429 else "challenge")
+                  block_kind(network_status, result.get("challenge")))
         if not write and network_status and 300 <= network_status < 400:
             redirect_failure(pace, result.get("location"), network_status)
         if not write and result.get("error") == "fetch_failed" and network_status == 401:
@@ -776,11 +787,12 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
             raise Failure(result["error"], 3)
         status = result["status"]
         body = result["body"]
-        challenge = result["challenge"] or re.search(r'<title>[^<]*(?:Queue-Fair|Just a moment|Access Denied)|queue-fair\.net/lavelada', body[:12000], re.I)
-        if write and (status in (403, 429) or challenge):
+        kind = ("challenge" if result["challenge"] else page_block(body)
+                or ("blocked" if re.search(r"queue-fair\.net/lavelada", body[:12000], re.I) else None))
+        if write and (status in (403, 429) or kind):
             WRITES[path] = "rejected"
-        if status in (403, 429) or challenge:
-            block(pace, result.get("retryAfter"), status, "rate_limited" if status == 429 else "challenge")
+        if status in (403, 429) or kind:
+            block(pace, result.get("retryAfter"), status, block_kind(status, kind == "challenge") if status in (403, 429) else kind)
         if result["kind"] == "opaqueredirect":
             if write:
                 raise Failure("write_unverified", 4)
