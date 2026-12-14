@@ -125,22 +125,10 @@ wheels = [
 [[package]]
 name = "cli-session"
 version = "0.1.0"
-source = { directory = "../cli-session" }
+source = { git = "https://github.com/mihailmariusiondev/cli-session?rev=7f672d1aabef95627cdc16aac9e3f71e8c89bfa7#7f672d1aabef95627cdc16aac9e3f71e8c89bfa7" }
 dependencies = [
     { name = "curl-cffi" },
     { name = "yt-dlp" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "curl-cffi", specifier = "==0.17.1" },
-    { name = "yt-dlp", specifier = "==2026.11.23" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pytest", specifier = "==9.2.0" },
-    { name = "pytest-socket", specifier = "==0.8.1" },
 ]
 
 [[package]]
@@ -213,7 +201,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = "==4.15.0" },
-    { name = "cli-session", directory = "../cli-session" },
+    { name = "cli-session", git = "https://github.com/mihailmariusiondev/cli-session?rev=7f672d1aabef95627cdc16aac9e3f71e8c89bfa7" },
     { name = "soupsieve", specifier = ">=4.0" },
 ]
 

@@ -1,9 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session"]
-# [tool.uv.sources]  # TEMPORARY until cli-session is pushed: then "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@<commit>" and no sources table
-# cli-session = { path = "../cli-session" }
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@7f672d1aabef95627cdc16aac9e3f71e8c89bfa7"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 

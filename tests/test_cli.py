@@ -1088,3 +1088,15 @@ def test_auth_wall_without_a_file_copies_the_token_from_the_owner_chrome(cli, ca
     monkeypatch.setattr(cli_session.jar, "chrome_cookies", lambda *a, **k: chrome_token("secret-reese"))
     code, env = run(cli, capsys, monkeypatch, "auth", "wall")
     assert code == 0 and env["data"]["refreshed"] is True and "secret-reese" not in json.dumps(env)
+
+
+def test_wall_token_wins_over_a_stale_copy_in_the_jar(cli, tmp_path, monkeypatch):
+    transport = cli.transport
+    monkeypatch.setattr(transport, "jar_file", lambda: tmp_path / "cookies.json")
+    monkeypatch.setattr(transport, "wall_file", lambda: tmp_path / "wall.json")
+    monkeypatch.setattr(transport, "wall_live", lambda wall: True)
+    old = {"name": "reese84", "value": "stale", "domain": ".infojobs.net", "path": "/"}
+    new = dict(old, value="fresh")
+    (tmp_path / "cookies.json").write_text(json.dumps([old]))
+    (tmp_path / "wall.json").write_text(json.dumps([new]))
+    assert [c.value for c in transport.load_jar() if c.name == "reese84"] == ["fresh"]

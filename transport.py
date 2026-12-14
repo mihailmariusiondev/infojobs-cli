@@ -328,7 +328,8 @@ def load_jar():
         _wall_checked = True
         if refresh_wall():
             wall = read_jar(wall_file())
-    return jar_from_entries(entries + [e for e in wall if e.get("name") not in {x["name"] for x in entries}])
+    names = {e.get("name") for e in wall}  # the wall file wins: a copy saved in the jar goes stale after a renewal
+    return jar_from_entries([e for e in entries if e.get("name") not in names] + wall)
 
 
 def browser_headers(referrer, *, document=False, api=False):  # api = cross-origin gateway call
