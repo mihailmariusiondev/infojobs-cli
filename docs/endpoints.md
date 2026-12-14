@@ -4,7 +4,7 @@ The [machine-readable catalogue](../endpoints.json) maps candidate routes to CLI
 
 ## Evidence and request modes
 
-- Candidate reads use the existing signed-in Chrome session over CDP, with 1–3 seconds of jitter per request. Cross-origin account forms and redirects use an isolated top-level document request. The reader withholds redirected requests, scripts and form actions.
+- Candidate requests are plain HTTP with the account's cookie jar, with 1–3 seconds of jitter per request. Cross-origin account forms and redirects use an isolated top-level document request. The reader withholds redirected requests, scripts and form actions.
 - **HTTP fixture** contains an example HTTP response or request preview. **CLI example** shows the JSON envelope. Candidate and account values are fictional.
 - Three POST routes perform lookups for provinces, companies and legacy search. The catalogue distinguishes lookup requests from preview-only writes.
 - Account change forms use the browser's native `j_clientId`. The account change previews redact passwords and do not send the form.

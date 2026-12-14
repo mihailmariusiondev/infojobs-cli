@@ -7,6 +7,6 @@ Report it privately through the repository's GitHub security advisory form ("Rep
 Useful reports name the version (`CHANGELOG.md`), the command line and what happened. Leave out anything personal: no cookies, session tokens, passwords, CV text, account identifiers or raw page captures in issues, advisories or attachments. Redact them first; if a capture is needed, ask for a private channel.
 
 ## Scope
-Keep Chrome’s DevTools port on the loopback interface. The browser session grants access to the signed-in account. Saved form snapshots and downloaded CVs can contain personal data.
+The cookie file and the environment's email and password grant access to the account; keep them private. Saved form snapshots and downloaded CVs can contain personal data.
 
 This tool drives your own logged-in browser session. A bug that could send a write without its execute flag, leak a secret or session value into output or logs, or reach the network in the offline test suite is a security issue. Problems on the website itself go to the site's operator, not here.

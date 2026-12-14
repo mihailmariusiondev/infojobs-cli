@@ -1,4 +1,4 @@
-"""Offline suite: pytest-socket blocks the network (pyproject addopts); Chrome's tab list and page evaluation are replaced by a recorder."""
+"""Offline suite: pytest-socket blocks the network (pyproject addopts); the socket layer (http_send) is replaced by a recorder."""
 import importlib.machinery
 import importlib.util
 import json
@@ -16,40 +16,42 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "fixtures"
 SENT = "ZZID"
-TAB = {"type": "page", "url": "https://www.infojobs.net/", "id": "A" * 32}
 
 
 @pytest.fixture
 def cli(tmp_path, monkeypatch):
-    """A fresh CLI with fresh pages/transport modules, runtime files in tmp, and a recording fake Chrome."""
+    """A fresh CLI with fresh pages/transport modules, runtime files in tmp, a cookie file, and a recording fake socket layer."""
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run")); (tmp_path / "run").mkdir()
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))  # never the real owner config
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))  # nor the real cookie file
-    monkeypatch.setenv("INFOJOBS_TRANSPORT", "chrome")  # the fake-Chrome tests below; the HTTP tests switch it in login()
-    monkeypatch.delenv("INFOJOBS_PROFILE", raising=False)
-    monkeypatch.delenv("INFOJOBS_EMAIL", raising=False)
-    monkeypatch.delenv("INFOJOBS_PASSWORD", raising=False)
+    for name in ("INFOJOBS_PROFILE", "INFOJOBS_EMAIL", "INFOJOBS_PASSWORD"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.syspath_prepend(str(ROOT))
     for name in ("transport", "pages"):
         sys.modules.pop(name, None)
     spec = importlib.util.spec_from_loader("infojobs_under_test", importlib.machinery.SourceFileLoader("infojobs_under_test", str(ROOT / "infojobs")))
     m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     t = m.transport
+    t.save_jar([{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1}])
     m.calls, m.reply = [], lambda url, post: {"status": 200, "kind": "basic", "body": "{}", "retryAfter": None, "challenge": False}
 
-    def evaluate(target, expression, url):
-        found = re.search(r"const spec = (\{.*?\});\n", expression, re.S)
-        spec = json.loads(found.group(1)) if found else {"url": "document", "body": None}
-        m.calls.append((spec["url"], spec.get("body") is not None))
-        return m.reply(spec["url"], spec.get("body") is not None)
-    monkeypatch.setattr(t, "evaluate", evaluate)
-    m.resumed, m.resume_session = [], t.resume_session  # a lapsed session would navigate Chrome: record instead
+    def send(jar, method, url, headers, body=None):
+        """The socket layer: `m.reply(url, has_body)` answers with the dict shape the tests were written in."""
+        m.calls.append((url, body is not None))
+        result = m.reply(url, body is not None)
+        if result.get("error") == "fetch_failed" and not result.get("networkStatus"):
+            raise OSError("network down")
+        status = result.get("networkStatus") or result["status"]
+        headers = {k: v for k, v in (("retry-after", result.get("retryAfter")), ("location", result.get("location")),
+                                     ("cf-mitigated", "challenge" if result.get("challenge") else None)) if v}
+        text = result.get("body") or ""
+        charset = re.search(r"<meta[^>]*charset=[\"']?([\w-]+)", text[:8192]) if isinstance(text, str) else None
+        return status, headers, text.encode(charset.group(1) if charset else "utf-8") if isinstance(text, str) else text
+
+    monkeypatch.setattr(t, "http_send", send)
+    m.resumed, m.resume_session = [], t.resume_session  # a lapsed session would follow the OAuth redirects: record instead
     monkeypatch.setattr(t, "resume_session", m.resumed.append)
-    monkeypatch.setattr(t, "tabs", lambda: [TAB])
-    monkeypatch.setattr(t, "open_tab", lambda: TAB)
-    monkeypatch.setattr(t, "close_tab", lambda target: None)
-    monkeypatch.setattr(t, "read_document", lambda *args: {"http": 200, "body": "<html></html>"})
     monkeypatch.setattr(t, "time", types.SimpleNamespace(sleep=lambda s: None, time=__import__("time").time))
     return m
 
@@ -148,9 +150,7 @@ def block_connections(cli, monkeypatch):
         monkeypatch.setattr(socket, name, refuse)
     for name in ("connect", "connect_ex"):
         monkeypatch.setattr(socket.socket, name, refuse)
-    for name in ("tabs", "evaluate", "create_connection"):
-        monkeypatch.setattr(cli.transport, name, refuse)
-    monkeypatch.setattr(cli, "tabs", refuse)
+    monkeypatch.setattr(cli.transport, "http_send", refuse)
     return attempts
 
 
@@ -179,7 +179,7 @@ def test_form_previews_make_zero_connections(cli, capsys, monkeypatch, tmp_path,
 
 
 @pytest.mark.parametrize("command", FORM_COMMANDS)
-def test_missing_form_never_falls_back_to_chrome(cli, capsys, monkeypatch, tmp_path, command):
+def test_missing_form_never_reads_the_site(cli, capsys, monkeypatch, tmp_path, command):
     argv = next(argv for argv in executing_writes(cli, monkeypatch, tmp_path) if argv[0] == command)
     attempts = block_connections(cli, monkeypatch)
     code, env = run(cli, capsys, monkeypatch, *argv)
@@ -278,36 +278,17 @@ def test_abbreviated_flags_rejected(cli, capsys, monkeypatch, argv):
     assert code == 2 and env["error"]["code"] == "usage" and cli.calls == []
 
 
-def test_auth_error_when_chrome_is_down(cli, capsys, monkeypatch):
-    def down():
-        raise cli.Failure("chrome_unreachable", 3)
-    monkeypatch.setattr(cli, "tabs", down); monkeypatch.setattr(cli.transport, "tabs", down)
-    code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
-    assert code == 3 and env["outcome"] == "session"
-
-
-def test_waiting_room_doctor_is_blocked_and_durable(cli, capsys, monkeypatch, tmp_path):
-    queue = [{"type": "page", "url": "https://infojobs.queue-fair.net/wait", "id": "B" * 32}]
-    monkeypatch.setattr(cli, "tabs", lambda: queue); monkeypatch.setattr(cli.transport, "tabs", lambda: queue)
+def test_waiting_room_redirect_is_blocked_and_durable(cli, capsys, monkeypatch, tmp_path):
+    cli.reply = lambda url, post: {"status": 0, "kind": "opaqueredirect", "networkStatus": 302, "location": "https://infojobs.queue-fair.net/wait", "body": ""}
     code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
     assert (code, env["outcome"], env["error"]["code"]) == (5, "blocked", "queue_fair")
     assert (tmp_path / "state/infojobs-cli/rate").exists()
-
-
-def test_live_doctor_without_an_infojobs_tab_checks_the_session_in_its_own_tab(cli, capsys, monkeypatch):
-    monkeypatch.setattr(cli.transport, "tabs", lambda: [])
-    monkeypatch.setattr(cli, "tabs", lambda: [])
-    cli.reply = lambda url, post: {"status": 200, "kind": "basic", "body": "[]", "retryAfter": None, "challenge": False}
-    code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
-    assert (code, env["data"]["live"]) == (0, {"chrome": True, "queue_fair": False, "session": True})
-    assert cli.calls == [(cli.ORIGIN + cli.CV_LIST, False)]  # a read through the CLI's own tab, no InfoJobs tab needed
 
 
 def test_live_doctor_reports_a_logged_out_session_as_login_required(cli, capsys, monkeypatch):
     def logged_out(_args):
         raise cli.Failure("login_required", 3)
     monkeypatch.setattr(cli, "cv_list", logged_out)
-    monkeypatch.setattr(cli, "tabs", lambda: [])
     code, env = run(cli, capsys, monkeypatch, "doctor", "--live")
     assert (code, env["error"]["code"], env["data"]["live"]["session"]) == (3, "login_required", False)
     assert "Sign in" in env["error"]["next_step"]
@@ -504,9 +485,9 @@ def test_network_is_blocked():
 
 def test_settings_env_then_config_file_then_default(tmp_path, monkeypatch):
     (tmp_path / "infojobs-cli").mkdir()
-    (tmp_path / "infojobs-cli/config").write_text('# comment\nINFOJOBS_CDP_PORT=9333\nINFOJOBS_SAMPLE="from-file"\n')
+    (tmp_path / "infojobs-cli/config").write_text('# comment\nINFOJOBS_SAMPLE="from-file"\nINFOJOBS_OTHER=from-file\n')
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
-    monkeypatch.delenv("INFOJOBS_CDP_PORT", raising=False)
+    monkeypatch.delenv("INFOJOBS_OTHER", raising=False)
     monkeypatch.setenv("INFOJOBS_SAMPLE", "from-env")
     monkeypatch.syspath_prepend(str(ROOT))
 
@@ -515,9 +496,9 @@ def test_settings_env_then_config_file_then_default(tmp_path, monkeypatch):
         import transport
         return transport
     t = load()
-    assert (t.PORT, t.setting("INFOJOBS_SAMPLE")) == ("9333", "from-env")
+    assert (t.setting("INFOJOBS_OTHER"), t.setting("INFOJOBS_SAMPLE")) == ("from-file", "from-env")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "none"))
-    assert load().PORT == "9222"
+    assert load().setting("INFOJOBS_OTHER", "default") == "default"
     sys.modules.pop("transport", None)
 
 
@@ -533,21 +514,6 @@ def test_eval_tasks_expect_real_commands(cli, monkeypatch):
         for pattern in task["expect"]:
             words = shlex.split(pattern)
             assert words[0] in subs.choices and not {"--send", "--commit"} & set(words), (task["id"], pattern)
-
-
-def test_read_owns_and_closes_its_tab(cli, capsys, monkeypatch):
-    t = cli.transport
-    opened, closed, visited = [], [], []
-    monkeypatch.setattr(t, "tabs", lambda: [])
-    monkeypatch.setattr(t, "open_tab", lambda: opened.append(TAB) or TAB)
-    monkeypatch.setattr(t, "close_tab", closed.append)
-    monkeypatch.setattr(t, "read_document", lambda target, url, *a: visited.append((target, url)) or {"http": 200})
-    cli.reply = lambda url, post: {"status": 200, "kind": "basic", "body": "[]", "challenge": False}
-    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 0
-    assert opened == closed == [TAB] and visited == [(TAB, t.ORIGIN + "/")]
-    cli.reply = lambda url, post: {"status": 401, "kind": "basic", "body": "", "challenge": False}
-    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 3
-    assert opened == closed == [TAB, TAB] and t._owned_tab is None
 
 
 def test_gateway_renews_before_expiry_and_only_retries_one_401(cli, monkeypatch):
@@ -636,34 +602,6 @@ def test_still_bounced_after_resume_asks_for_sign_in(cli, capsys, monkeypatch, c
     code, env = run(cli, capsys, monkeypatch, command)
     assert (code, env["error"]["code"], len(cli.resumed)) == (3, error, 1)
     assert "Sign in" in env["error"]["next_step"]
-
-
-@pytest.mark.parametrize("href,error", [("https://www.infojobs.net/candidate/my-infojobs.xhtml", None),
-                                        ("https://accounts.infojobs.net/login/email", "login_required"),
-                                        ("https://www.infojobs.net/candidate/candidate-login/candidate-login.xhtml?goesTo=/x", "login_required")])
-def test_resume_session_loads_authorize_url_and_judges_where_chrome_landed(cli, monkeypatch, href, error):
-    t = cli.transport
-    sent = []
-
-    class Ws:
-        def send(self, raw):
-            sent.append(json.loads(raw))
-
-        def recv(self):
-            return json.dumps(next(events))
-
-        def close(self):
-            pass
-
-    events = iter([{"id": 1}, {"method": "Page.loadEventFired"}, {"id": 3, "result": {"result": {"value": href}}}])
-    monkeypatch.setattr(t, "create_connection", lambda *a, **k: Ws())
-    if error:
-        with pytest.raises(t.Failure, match=error) as caught:
-            cli.resume_session(AUTHORIZE)
-        assert caught.value.code == 3
-    else:
-        cli.resume_session(AUTHORIZE)
-    assert [m["params"]["url"] for m in sent if m["method"] == "Page.navigate"] == [AUTHORIZE]
 
 
 def test_schema_replay_and_required_field_mutations(cli):
@@ -911,14 +849,13 @@ def test_questions_parse_text_and_choices(cli):
     ]
 
 
-# --- HTTP transport (cookie file, no Chrome): http_send is replaced by a recorder, the jar and header logic are real ---
+# --- HTTP transport (cookie file): http_send is replaced by a recorder, the jar and header logic are real ---
 
 COOKIES = [{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1},
            {"name": "other", "value": "x", "domain": ".example.com", "path": "/", "secure": True, "expires": -1}]
 
 
 def login(cli, capsys, monkeypatch, tmp_path):
-    monkeypatch.setenv("INFOJOBS_TRANSPORT", "http")
     f = tmp_path / "cookies.json"; f.write_text(json.dumps(COOKIES))
     return run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))
 
@@ -956,10 +893,9 @@ def test_auth_login_rejects_foreign_or_missing_source(cli, capsys, monkeypatch, 
     assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 3  # no cookies and no INFOJOBS_EMAIL / INFOJOBS_PASSWORD
 
 
-def test_read_over_http_never_touches_chrome(cli, capsys, monkeypatch, tmp_path):
+def test_read_over_http(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, json.dumps(json.loads((FIXTURES / "cv-list.json").read_text())["body"]))})
-    monkeypatch.setattr(cli.transport, "current_page", lambda: pytest.fail("Chrome tab opened"))
     code, env = run(cli, capsys, monkeypatch, "cv-list")
     assert code == 0 and env["data"][0]["cvCode"] == "c" * 30 and cli.calls == []
     method, url, headers, body, cookies = seen[0]
@@ -1019,14 +955,12 @@ def test_http_document_read_decodes_by_meta(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     page = '<html><head><meta charset="iso-8859-15"></head><body>\u20ac</body></html>'.encode("iso-8859-15")
     http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html; charset=windows-1252"}, page)})
-    monkeypatch.setattr(cli.transport, "read_document", lambda *a: pytest.fail("Chrome navigated"))
     assert cli.transport.document_request("/candidate/dashboard.xhtml")["body"].endswith("\u20ac</body></html>")
 
 
-def test_http_write_is_posted_with_origin_and_never_touches_chrome(cli, capsys, monkeypatch, tmp_path):
+def test_http_write_is_posted_with_origin(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/cv/cv-edit/text-cv-run.xhtml": (200, {"content-type": "text/html"}, "ok")})
-    monkeypatch.setattr(cli.transport, "current_page", lambda: pytest.fail("Chrome tab opened"))
     assert cli.transport.fetch_once(cli.transport.CV_UPDATE, fields={"a": "b"}) == "ok"
     method, url, headers, body, _ = seen[0]
     assert method == "POST" and headers["Origin"] == "https://www.infojobs.net" and body == b"a=b" and cli.calls == []
@@ -1035,7 +969,6 @@ def test_http_write_is_posted_with_origin_and_never_touches_chrome(cli, capsys, 
 
 def password_env(monkeypatch, profile=None):
     prefix = "INFOJOBS_" + (profile + "_" if profile else "")
-    monkeypatch.setenv("INFOJOBS_TRANSPORT", "http")
     if profile:
         monkeypatch.setenv("INFOJOBS_PROFILE", profile)
     monkeypatch.setenv(prefix + "EMAIL", "who@example.test"); monkeypatch.setenv(prefix + "PASSWORD", "pw-secret")
@@ -1064,6 +997,7 @@ def test_password_login_posts_json_and_keeps_the_cookies_per_profile(cli, capsys
 
 def test_read_without_cookies_signs_in_alone_and_retries(cli, capsys, monkeypatch):
     password_env(monkeypatch)
+    cli.transport.jar_file().unlink()
     state = {"in": False}
     def accept(jar):
         state["in"] = True
@@ -1076,6 +1010,7 @@ def test_read_without_cookies_signs_in_alone_and_retries(cli, capsys, monkeypatc
 
 def test_wrong_password_stops_for_an_hour_and_does_not_retry(cli, capsys, monkeypatch):
     password_env(monkeypatch)
+    cli.transport.jar_file().unlink()
     seen = http_calls(cli, monkeypatch, login_replies((400, {"content-type": "application/json"}, '{"code":"BadCredentials"}')))
     code, env = run(cli, capsys, monkeypatch, "auth", "login")
     assert code == 5 and env["error"]["code"] == "bad_credentials"

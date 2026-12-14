@@ -33,7 +33,6 @@ InfoJobs also runs a bot wall on its legacy pages (`.xhtml`). A session without 
 |---|---|---|
 | `INFOJOBS_EMAIL`, `INFOJOBS_PASSWORD` | unset | Account to sign in with (environment only) |
 | `INFOJOBS_PROFILE` | unset | Selects `INFOJOBS_<PROFILE>_EMAIL` / `_PASSWORD` and its own cookie file |
-| `INFOJOBS_TRANSPORT` | `http` | `chrome` is the legacy transport that runs requests inside a signed-in Chrome tab (`INFOJOBS_CDP_PORT`, `INFOJOBS_CDP_LOCK`) |
 | `INFOJOBS_USER_AGENT` | recent Chrome on Linux | User-Agent of the HTTP transport; use the one of the browser a `reese84` token came from |
 | `INFOJOBS_READ_INTERVAL` | `0` | Minimum seconds between requests. Live selftest uses at least 10 |
 
@@ -276,7 +275,7 @@ Each command prints a JSON envelope with `schema_version`, `ok`, `outcome`, `exi
 | 0 | `ok`, `preview` | Command or preview succeeded |
 | 1 | `failed` | Local failure or public bundle drift |
 | 2 | `usage` | Invalid arguments or unsupported operation |
-| 3 | `session` | Chrome or InfoJobs session unavailable |
+| 3 | `session` | InfoJobs session unavailable (sign-in failed or credentials missing) |
 | 4 | `upstream`, `drift`, `write_unverified` | Site response changed, request failed, or write confirmation was missing |
 | 5 | `blocked` | Rate limit, challenge or waiting room |
 

@@ -1,4 +1,4 @@
-"""Paced requests made in a signed-in Chrome tab, using its live session."""
+"""Paced plain-HTTP requests with a cookie jar: sign-in, reads and writes; no browser."""
 
 import base64
 import fcntl
@@ -9,15 +9,13 @@ import random
 import re
 import time
 import unicodedata
-from contextlib import closing, contextmanager
+from contextlib import contextmanager
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote_plus, urljoin, urlsplit
 from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import uuid4
-
-from websocket import WebSocketException, create_connection
 
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "infojobs-cli/config")
 
@@ -43,8 +41,6 @@ def setting(key, default=""):
     return os.environ.get(key) or CONFIG.get(key) or default
 
 
-PORT = setting("INFOJOBS_CDP_PORT", "9222")  # DevTools port of the signed-in Chrome
-CDP = f"http://127.0.0.1:{PORT}"
 ORIGIN = "https://www.infojobs.net"
 GATEWAY = "https://candidate-web.gw.infojobs.net"
 WEB_GATEWAY = "https://web.gw.infojobs.net"
@@ -83,112 +79,19 @@ class Failure(Exception):
         self.data = data
 
 
-@contextmanager
-def cdp_lock():
-    path = setting("INFOJOBS_CDP_LOCK")
-    if not path:
-        yield
-        return
-    with open(path, "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
-
-
-def tabs():
-    try:
-        with cdp_lock(), build_opener(ProxyHandler({})).open(f"{CDP}/json/list", timeout=5) as response:
-            targets = json.load(response)
-        return [target for target in targets if target.get("type") == "page"]
-    except (OSError, ValueError, TypeError, AttributeError):
-        raise Failure("chrome_unreachable", 3) from None
-
-
-_owned_tab = None
 _access_token = None
 _interval = setting("INFOJOBS_READ_INTERVAL", "0")
 MIN_READ_INTERVAL = int(_interval) if _interval.isdecimal() else 0
 
 
-def open_tab():
-    opener = build_opener(ProxyHandler({}))
-    try:
-        with cdp_lock(), opener.open(Request(CDP + "/json/new?about:blank", method="PUT"), timeout=5) as response:
-            target = json.load(response)
-        if re.fullmatch(r"[A-F0-9]{32}", target["id"]):
-            return target
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    raise Failure("chrome_unreachable", 3)
-
-
-def close_tab(target):
-    try:
-        with cdp_lock(), build_opener(ProxyHandler({})).open(CDP + "/json/close/" + target["id"], timeout=5):
-            pass
-    except OSError:
-        pass  # Chrome may already have closed the target.
-
-
 @contextmanager
 def browser_session():
-    """Create the site's tab only when needed and release it on every exit path."""
-    global _owned_tab, _access_token
+    """Forget the in-memory gateway token when a command ends."""
+    global _access_token
     try:
         yield
     finally:
-        if _owned_tab is not None:
-            close_tab(_owned_tab)
-            _owned_tab = None
         _access_token = None
-
-
-def current_page():
-    global _owned_tab
-    if _owned_tab is None:
-        if any(urlsplit(target["url"]).hostname == "infojobs.queue-fair.net" for target in tabs()):
-            halt("queue_fair")
-        with paced_request() as pace:
-            _owned_tab = open_tab()
-            result = read_document(_owned_tab, ORIGIN + "/", None, pace)
-            if "location" in result:
-                raise Failure("redirect_check_chrome", 4, http=result["http"])
-    return _owned_tab
-
-
-def evaluate(target, expression, url):
-    uri = f"ws://127.0.0.1:{PORT}/devtools/page/{target['id']}"
-    try:
-        with cdp_lock(), closing(create_connection(uri, suppress_origin=True, timeout=22)) as ws:
-            ws.send(json.dumps({"id": 1, "method": "Network.enable"}))
-            while (event := json.loads(ws.recv())).get("id") != 1:
-                continue
-            if "error" in event:
-                raise Failure("chrome_request_failed", 3)
-            ws.send(json.dumps({
-                "id": 2, "method": "Runtime.evaluate",
-                "params": {"expression": expression, "awaitPromise": True, "returnByValue": True},
-            }))
-            request_id = None
-            headers, status = {}, None
-            while (event := json.loads(ws.recv())).get("id") != 2:
-                params = event.get("params", {})
-                method = event.get("method")
-                if method == "Network.requestWillBeSent" and params["request"]["url"] == url:
-                    request_id = params["requestId"]
-                elif method == "Network.responseReceivedExtraInfo" and params["requestId"] == request_id:
-                    headers, status = params["headers"], params["statusCode"]
-                elif method == "Network.responseReceived" and params["requestId"] == request_id and not headers:
-                    headers, status = params["response"]["headers"], params["response"]["status"]
-            result = event["result"]["result"]["value"]
-            headers = {key.lower(): value for key, value in headers.items()}
-            if status and (result.get("kind") in ("opaque", "opaqueredirect") or result.get("error") == "fetch_failed"):
-                result.update(networkStatus=status, location=headers.get("location"))
-            if status in (403, 429) or headers.get("cf-mitigated") == "challenge":
-                result.update(networkStatus=status, retryAfter=headers.get("retry-after"),
-                              challenge=headers.get("cf-mitigated") == "challenge")
-            return result
-    except (OSError, WebSocketException, KeyError, ValueError):
-        raise Failure("chrome_request_failed", 3) from None
 
 
 # Typographic characters outside ISO-8859-15. The site stored them as literal "&#8211;" (IJ-10), and
@@ -323,7 +226,7 @@ def unauthenticated(origin, write):
 
 
 
-# --- HTTP transport: the same requests without Chrome, from a cookie file imported once (`infojobs auth login`) ---
+# --- HTTP transport: a cookie jar filled by `infojobs auth login` (password sign-in) ---
 
 USER_AGENT = setting("INFOJOBS_USER_AGENT", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36")
 COOKIE_DOMAIN = "infojobs.net"
@@ -344,18 +247,13 @@ def jar_file():
         f"cookies-{profile().lower()}.json" if profile() else "cookies.json")
 
 
-def http_mode():
-    """INFOJOBS_TRANSPORT=http (default) or chrome (legacy: every request runs in a signed-in Chrome tab)."""
-    return setting("INFOJOBS_TRANSPORT", "http") != "chrome"
-
-
 def cookie_entries(jar):
     return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": c.secure,
              "expires": c.expires if c.expires else -1} for c in jar]
 
 
 def import_cookies(entries):
-    """Validate a CDP-shaped cookie list (name, value, domain, path, secure, expires) and keep only InfoJobs' cookies, 0600."""
+    """Validate a cookie list (name, value, domain, path, secure, expires) and keep only InfoJobs' cookies, 0600."""
     keep = [e for e in entries if isinstance(e, dict) and isinstance(e.get("name"), str) and isinstance(e.get("value"), str)
             and str(e.get("domain", "")).lstrip(".").endswith(COOKIE_DOMAIN)] if isinstance(entries, list) else []
     if not keep:
@@ -480,7 +378,7 @@ def http_fetch(spec):
 
 
 def http_document(url, fields, pace):
-    """Read one top-level document like read_document does through Chrome: no redirects followed, same stop rules."""
+    """Read one top-level document: no redirects followed, same stop rules."""
     jar = load_jar()
     before = cookie_entries(jar)
     headers = browser_headers(None, document=True)
@@ -491,7 +389,7 @@ def http_document(url, fields, pace):
     try:
         status, reply, raw = http_send(jar, "GET" if body is None else "POST", url, headers, body)
     except OSError:
-        raise Failure("chrome_request_failed", 3) from None
+        raise Failure("request_failed", 3) from None
     if cookie_entries(jar) != before:
         save_jar(cookie_entries(jar))
     if 300 <= status < 400 and status != 304:
@@ -553,7 +451,7 @@ def http_resume(authorize_url):
             try:
                 status, reply, _raw = http_send(jar, "GET", url, browser_headers(None, document=True))
             except OSError:
-                raise Failure("chrome_request_failed", 3) from None
+                raise Failure("request_failed", 3) from None
             if not (300 <= status < 400 and reply.get("location")):
                 break
             url = urljoin(url, reply["location"])
@@ -564,32 +462,9 @@ def http_resume(authorize_url):
 
 
 def resume_session(authorize_url):
-    """The legacy site's cookies lapsed but the account SSO may still be alive: one top-level load of the
-    authorize URL it redirected to lets Chrome follow the OAuth redirects (fetch with redirect=manual cannot)
-    and set them again. Only loading that URL works: the dashboard shows the sign-in form instead."""
-    if http_mode():
-        return http_resume(authorize_url)
-    with paced_request() as pace:
-        target = open_tab()
-        try:
-            uri = f"ws://127.0.0.1:{PORT}/devtools/page/{target['id']}"
-            with cdp_lock(), closing(create_connection(uri, suppress_origin=True, timeout=22)) as ws:
-                ws.send(json.dumps({"id": 1, "method": "Page.enable"}))
-                ws.send(json.dumps({"id": 2, "method": "Page.navigate", "params": {"url": authorize_url}}))
-                while json.loads(ws.recv()).get("method") != "Page.loadEventFired":
-                    continue
-                ws.send(json.dumps({"id": 3, "method": "Runtime.evaluate",
-                                    "params": {"expression": "location.href", "returnByValue": True}}))
-                while (event := json.loads(ws.recv())).get("id") != 3:
-                    continue
-            href = event["result"]["result"]["value"]
-        except (OSError, WebSocketException, KeyError, ValueError):
-            raise Failure("chrome_request_failed", 3) from None
-        finally:
-            close_tab(target)
-        redirect_failure(pace, href, 302)
-        if urlsplit(href).hostname != urlsplit(ORIGIN).hostname:
-            raise Failure("login_required", 3, http=302)  # the SSO is dead too: a real sign-in is needed
+    """The legacy site's cookies lapsed but the account SSO may still be alive: follow the OAuth authorize URL it
+    redirected to with the jar; only that URL renews them (the dashboard shows the sign-in form instead)."""
+    return http_resume(authorize_url)
 
 
 def resuming(call):
@@ -606,7 +481,7 @@ def resuming(call):
             raise Failure("login_required", 3)
         resume_session(authorize_url)
     except Failure as dead:
-        if dead.error != "login_required" or not http_mode() or not credential("PASSWORD"):
+        if dead.error != "login_required" or not credential("PASSWORD"):
             raise
         password_login()
     try:
@@ -630,84 +505,9 @@ def document_request(path, *, origin=ORIGIN, fields=None):
     if (origin, urlsplit(path).path) not in allowed or (fields is not None and (origin, path) != (ORIGIN, LEGACY_SEARCH)):
         raise Failure("unsupported_request", 2)
     def read():
-        if http_mode():
-            with paced_request() as pace:
-                return http_document(origin + path, fields, pace)
         with paced_request() as pace:
-            target = open_tab()
-            try:
-                return read_document(target, origin + path, fields, pace)
-            finally:
-                close_tab(target)
+            return http_document(origin + path, fields, pace)
     return resuming(read)
-
-
-def read_document(target, url, fields, pace):
-    uri = f"ws://127.0.0.1:{PORT}/devtools/page/{target['id']}"
-    try:
-        with cdp_lock(), closing(create_connection(uri, suppress_origin=True, timeout=18)) as ws:
-            def send(seq, operation, **params):
-                ws.send(json.dumps({"id": seq, "method": operation, "params": params}))
-
-            send(1, "Network.enable")
-            send(2, "Fetch.enable", patterns=[{"urlPattern": "*"}])
-            while (event := json.loads(ws.recv())).get("id") != 2:
-                continue
-            if "error" in event:
-                raise Failure("chrome_interception_failed", 3)
-            send(3, "Page.navigate", url=url)
-            seq = 4
-            details = None
-            response_id = None
-            body_command = None
-            document_sent = False
-            while True:
-                event = json.loads(ws.recv())
-                method, params = event.get("method"), event.get("params", {})
-                if method == "Fetch.requestPaused":
-                    request_data = params["request"]
-                    if (not document_sent and params["resourceType"] == "Document"
-                            and request_data["method"] == "GET" and request_data["url"] == url):
-                        overrides = {}
-                        if fields is not None:
-                            overrides = {"method": "POST",
-                                         "postData": base64.b64encode(form_encoded(fields.items()).encode("ascii")).decode("ascii"),
-                                         "headers": [{"name": key, "value": value} for key, value in request_data["headers"].items()
-                                                     if key.lower() != "content-type"] +
-                                                    [{"name": "Content-Type", "value": "application/x-www-form-urlencoded"}]}
-                        send(seq, "Fetch.continueRequest", requestId=params["requestId"], **overrides)
-                        document_sent = True
-                    else:
-                        send(seq, "Fetch.failRequest", requestId=params["requestId"], errorReason="BlockedByClient")
-                    seq += 1
-                elif method == "Network.requestWillBeSent" and params.get("redirectResponse", {}).get("url") == url:
-                    destination = urlsplit(params["request"]["url"])
-                    redirect_failure(pace, destination.geturl(), params["redirectResponse"]["status"])
-                    return {"http": params["redirectResponse"]["status"],
-                            "location": destination._replace(query="", fragment="").geturl()}
-                elif method == "Network.responseReceived" and params["response"]["url"] == url:
-                    details, response_id = params["response"], params["requestId"]
-                    status = details["status"]
-                    headers = {key.lower(): value for key, value in details["headers"].items()}
-                    if status in (403, 429) or headers.get("cf-mitigated") == "challenge":
-                        block(pace, headers.get("retry-after"), status, block_kind(status, headers.get("cf-mitigated") == "challenge"))
-                    if status == 401:
-                        raise Failure("auth_or_challenge", 3, http=status)
-                    if status != 200:
-                        raise Failure("http_error", 4, http=status)
-                elif method == "Network.loadingFinished" and response_id and params["requestId"] == response_id:
-                    body_command = seq
-                    send(body_command, "Network.getResponseBody", requestId=response_id)
-                    seq += 1
-                elif body_command is not None and event.get("id") == body_command and "result" in event and "body" in event["result"]:
-                    body = event["result"]["body"]
-                    if event["result"].get("base64Encoded"):
-                        body = base64.b64decode(body).decode("utf-8", errors="replace")
-                    if page_block(body):
-                        block(pace, None, details["status"], page_block(body))
-                    return {"http": details["status"], "body": body}
-    except (OSError, WebSocketException, KeyError, ValueError):
-        raise Failure("chrome_request_failed", 3) from None
 
 
 def token_timestamps(token):
@@ -769,8 +569,6 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
     ):
         raise Failure("unsupported_request", 2)
     write = fields is not None and path in WRITE_PATHS
-    over_http = http_mode()
-    target = None if over_http else current_page()
     with paced_request() as pace:
         spec = {"url": origin + path, "body": None, "contentType": None,
                 "referrer": ORIGIN + referrer if referrer else None, "binary": binary,
@@ -781,55 +579,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
             spec.update(body=list(body), contentType=media_type)
         if write:
             WRITES[path] = "sent"
-        try:
-            if over_http:
-                result = http_fetch(spec)
-            else:
-                result = evaluate(target, fr"""(async () => {{
-                if (location.origin !== {json.dumps(ORIGIN)}) return {{error: "tab_changed"}};
-                const spec = {json.dumps(spec)};
-                try {{
-                    const reply = await fetch(spec.url, {{
-                        method: spec.body === null ? "GET" : "POST",
-                        body: spec.body === null ? undefined : Uint8Array.from(spec.body),
-                        headers: {{
-                            ...(spec.api ? {{
-                                "X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0"
-                            }} : {{}}),
-                            ...(spec.bearer ? {{"X-Adevinta-Bearer": spec.bearer}} : {{}}),
-                            ...(spec.xhr ? {{"X-Requested-With": "XMLHttpRequest"}} : {{}}),
-                            ...(spec.contentType ? {{"Content-Type": spec.contentType}} : {{}}),
-                        }},
-                        referrer: spec.referrer ?? undefined,
-                        credentials: "include", redirect: "manual", cache: "no-store",
-                        signal: AbortSignal.timeout(18000)
-                    }});
-                    const contentType = reply.headers.get("Content-Type") || "";
-                    const bytes = await reply.arrayBuffer();
-                    let body;
-                    if (spec.binary && reply.ok) {{
-                        const array = new Uint8Array(bytes);
-                        let encoded = "";
-                        for (let start = 0; start < array.length; start += 8192)
-                            encoded += String.fromCharCode(...array.subarray(start, start + 8192));
-                        body = btoa(encoded);
-                    }}
-                    // The legacy pages send "charset=windows-1252" but their bytes are the ISO-8859-15 of
-                    // their <meta>; decode by the meta so form values survive a resubmit byte for byte.
-                    const charset = (/html/i.test(contentType) && /<meta[^>]*charset\s*=\s*["']?([\w-]+)/i.exec(
-                            new TextDecoder().decode(bytes.slice(0, 8192)))?.[1])
-                        || /charset\s*=\s*["']?([\w-]+)/i.exec(contentType)?.[1] || "utf-8";
-                    return {{
-                        status: reply.status, kind: reply.type, body: body ?? new TextDecoder(charset).decode(bytes),
-                        retryAfter: reply.headers.get("Retry-After"),
-                        challenge: reply.headers.get("cf-mitigated") === "challenge",
-                    }};
-                }} catch {{ return {{error: "fetch_failed"}}; }}
-            }})()""", spec["url"])
-        except Failure:
-            if write:  # the CDP socket broke after the fetch may have started
-                raise Failure("write_unverified", 4) from None
-            raise
+        result = http_fetch(spec)
         network_status = result.get("networkStatus")
         if network_status in (403, 429) or result.get("challenge"):
             if write:
@@ -858,7 +608,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
         if result["kind"] == "opaqueredirect":
             if write:
                 raise Failure("write_unverified", 4)
-            raise Failure("redirect_check_chrome", 4, http=network_status)
+            raise Failure("redirect_unexpected", 4, http=network_status)
         if write and (status >= 500 or status == 408):
             raise Failure("write_unverified", 4, http=status)
         if write:

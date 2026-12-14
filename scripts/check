@@ -8,7 +8,7 @@ for args in "apply 123 --cv profile --sen" "apply 123 --cv profile --se" "cv-upd
   [ "$code" = 2 ] && grep -q '"code": "usage"' <<<"$out" || { echo "FAIL not rejected: infojobs $args (exit $code)"; fail=1; }
 done
 # write_happened follows the write stages, not the exit code
-uv run --quiet --with websocket-client==1.9.0 --with beautifulsoup4==4.15.0 python3 - <<'PY' || fail=1
+uv run --quiet --with beautifulsoup4==4.15.0 python3 - <<'PY' || fail=1
 import importlib.machinery, importlib.util, sys
 sys.path.insert(0, ".")
 spec = importlib.util.spec_from_loader("cli", importlib.machinery.SourceFileLoader("cli", "infojobs"))

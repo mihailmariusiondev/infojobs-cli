@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["websocket-client==1.9.0", "beautifulsoup4==4.15.0", "soupsieve>=4.0"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -27,7 +27,7 @@ import selftest  # noqa: E402
 import transport  # noqa: E402
 from transport import (  # noqa: E402
     APPLY_FORM, APPLY_POST, CONSENT_ACCEPT, CONSENT_CHECK, CV_UPDATE, GATEWAY, LEGACY_ENCODING, ORIGIN, PROFILE_UPDATE, PROVINCE_LOOKUP,
-    Failure, cooldown_file, document_request, form_encoded, legacy_text, request, runtime_file, tabs,
+    Failure, cooldown_file, document_request, form_encoded, legacy_text, request, runtime_file,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -58,7 +58,6 @@ EXITS = {
 }
 # Session failures whose fix is specific; doctor --live points here instead of at itself.
 SESSION_STEPS = {
-    "chrome_unreachable": "Start Chrome with --remote-debugging-port=INFOJOBS_CDP_PORT, then retry.",
     "login_required": "Sign in: set INFOJOBS_EMAIL and INFOJOBS_PASSWORD (INFOJOBS_<PROFILE>_... with INFOJOBS_PROFILE), then retry.",
     "bad_credentials": "InfoJobs refused the email or password; fix them, then wait out the one-hour stop.",
 }
@@ -587,12 +586,12 @@ def doctor(args):
     routes = INVENTORY["endpoints"]
     data = {
         "python": sys.version.split()[0],
-        "dependencies": {name: version(name) for name in ("websocket-client", "beautifulsoup4")},
+        "dependencies": {name: version(name) for name in ("beautifulsoup4",)},
         "secrets": {"names": [name for name in (f"INFOJOBS_{profile + '_' if profile else ''}{kind}" for profile in [transport.profile()] for kind in ("EMAIL", "PASSWORD"))
                               if os.environ.get(name)],
                     "note": "Sign-in is automatic with INFOJOBS_[<PROFILE>_]EMAIL and _PASSWORD from the environment; values are never printed."},
-        "config": {"file": transport.CONFIG_FILE, "exists": os.path.isfile(transport.CONFIG_FILE), "INFOJOBS_CDP_PORT": transport.PORT},
-        "auth_source": "password-login" if transport.http_mode() else "chrome-session",
+        "config": {"file": transport.CONFIG_FILE, "exists": os.path.isfile(transport.CONFIG_FILE)},
+        "auth_source": "password-login",
         "exit_codes": {code: {"outcome": name, "meaning": step} for code, (name, _, step) in EXITS.items()},
         "commands": {"routes": sum("representation" in route for route in routes), "endpoint_inventory": "endpoints.json"},
         "state": {
@@ -604,20 +603,7 @@ def doctor(args):
     }
     if not args.live:
         return data
-    live = data["live"] = {"chrome": False, "queue_fair": False, "session": False}
-
-    def read_tabs():
-        found = [target["url"] for target in tabs()]
-        live["chrome"] = True
-        live["queue_fair"] = any("queue-fair.net" in url for url in found)
-
-    if not transport.http_mode():
-        try:
-            read_tabs()
-        except Failure:
-            raise Failure("chrome_unreachable", 3, data=data) from None
-        if live["queue_fair"]:
-            transport.halt("queue_fair")
+    live = data["live"] = {"session": False}
     try:
         cv_list(args)  # the same cookie check every read relies on; a lapsed one is resumed, a dead one is login_required
     except Failure as exc:
@@ -650,7 +636,7 @@ def auth(args):
     except (OSError, ValueError, KeyError, TypeError):
         names = []
     return {"file": str(path), "present": path.exists(), "cookie_names": names, "wall_token": transport.wall_file().exists(),
-            "transport": "http" if transport.http_mode() else "chrome"}
+            "transport": "http"}
 
 
 def drift(args):

@@ -1,5 +1,5 @@
-"""Chaos matrix on the HTTP transport (the Chrome transport's rows live in test_cli.py): session expired, network down,
-cool-down on disk, response drift and Chrome gone for a write each end in the documented exit code, never in a false ok."""
+"""Chaos matrix on the HTTP transport: session expired, network down, cool-down on disk and response drift each end in
+the documented exit code, never in a false ok."""
 import json
 import urllib.error
 
@@ -16,7 +16,7 @@ def test_http_session_expired_is_exit_3_with_a_sign_in_step(cli, capsys, monkeyp
     http_calls(cli, monkeypatch, {CV_LIST: (302, {"location": "https://www.infojobs.net/candidate/candidate-login/candidate-login.xhtml"}, "")})
     code, env = run(cli, capsys, monkeypatch, "cv-list")
     assert (code, env["ok"], env["error"]["code"], env["error"]["write_happened"]) == (3, False, "login_required", False)
-    assert "Sign in" in env["error"]["next_step"] and cli.calls == []  # never fell back to Chrome
+    assert "Sign in" in env["error"]["next_step"] and cli.calls == []
 
 
 def test_http_api_401_is_exit_3(cli, capsys, monkeypatch, tmp_path):
@@ -61,18 +61,6 @@ def test_http_html_instead_of_json_is_drift(cli, capsys, monkeypatch, tmp_path):
     http_calls(cli, monkeypatch, {CV_LIST: (200, {"content-type": "text/html"}, "<html>maintenance</html>")})
     code, env = run(cli, capsys, monkeypatch, "cv-list")
     assert (code, env["ok"]) == (4, False)
-
-
-def test_chrome_unreachable_read_and_write_fail_with_exit_3(cli, capsys, monkeypatch):
-    def down(*args, **kwargs):
-        raise cli.Failure("chrome_unreachable", 3)
-    monkeypatch.setattr(cli.transport, "open_tab", down)
-    monkeypatch.setattr(cli.transport, "tabs", down)
-    for argv in (["cv-list"], ["cv-update", "--text-file", __file__, "--code", "c", "--commit"]):
-        code, env = run(cli, capsys, monkeypatch, *argv)
-        assert (code, env["ok"], env["error"]["write_happened"]) == (3, False, False), argv
-        assert "remote-debugging-port" in env["error"]["next_step"], argv
-    assert cli.calls == []
 
 
 # --- past incidents (offer token slice, consent gate answered 500 without consent) ---

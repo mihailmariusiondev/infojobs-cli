@@ -1,6 +1,3 @@
-# Copy to ${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config.
-# INFOJOBS_CDP_PORT=9222           # chrome transport only
+# Copy to ${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config. Account credentials never go here: INFOJOBS_EMAIL / INFOJOBS_PASSWORD come from the environment.
 INFOJOBS_READ_INTERVAL=0
-# INFOJOBS_TRANSPORT=http          # http (default) | chrome (legacy: requests run in a signed-in Chrome tab)
-# INFOJOBS_CDP_LOCK=/absolute/path/to/chrome.lock   # chrome transport only
 # INFOJOBS_USER_AGENT=...         # User-Agent of the HTTP transport
