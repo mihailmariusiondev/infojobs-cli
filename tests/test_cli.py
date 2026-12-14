@@ -264,6 +264,14 @@ def test_execute_flags_alone_allow_one_write(cli, capsys, monkeypatch, tmp_path,
     assert [url for url, post in cli.calls if post] == [cli.ORIGIN + path]
 
 
+def test_cv_update_commit_verifies_although_the_site_trims_the_text_end(cli, capsys, monkeypatch, tmp_path):
+    argv = next(a for a in executing_writes(cli, monkeypatch, tmp_path) if a[0] == "cv-update")
+    (tmp_path / "text").write_text("synthetic CV text\n")  # the site stores it without the final newline
+    mock_forms(cli, "cv-update")
+    code, env = run(cli, capsys, monkeypatch, *argv, "--code", "c", "--commit")
+    assert (code, env["outcome"], env["data"]["verified"]) == (0, "ok", True)
+
+
 def test_success_envelope_from_offline_doctor(cli, capsys, monkeypatch):
     code, env = run(cli, capsys, monkeypatch, "doctor")
     assert code == 0 and env["ok"] and env["outcome"] == "ok" and env["schema_version"] == 2 and env["error"] is None
@@ -916,6 +924,18 @@ def test_http_gateway_read_carries_bearer_and_origin(cli, capsys, monkeypatch, t
     run(cli, capsys, monkeypatch, "cv-attachment")
     gateway = [c for c in seen if "gw.infojobs.net" in c[1]][-1]
     assert gateway[2]["X-Adevinta-Bearer"] == token and gateway[2]["Origin"] == "https://www.infojobs.net" and gateway[2]["X-Schibsted-Tenant"] == "infojobs"
+
+
+def test_account_without_cv_attachment_says_so_instead_of_drift(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    token = ".".join(["e30", "eyJleHAiOjk5OTk5OTk5OTl9", "sig"])
+    http_calls(cli, monkeypatch, {
+        "https://www.infojobs.net/security/microservices": (200, {"content-type": "application/json"}, json.dumps({"token": token})),
+        "https://candidate-web.gw.infojobs.net/": (200, {"content-type": "application/json"}, "")})
+    code, env = run(cli, capsys, monkeypatch, "cv-attachment")
+    assert code == 4 and env["error"]["code"] == "no_cv_attachment"
+    code, env = run(cli, capsys, monkeypatch, "download-cv", "--out", str(tmp_path / "cv.pdf"))
+    assert code == 4 and env["error"]["code"] == "no_cv_attachment" and not (tmp_path / "cv.pdf").exists()
 
 
 def test_http_cookie_rotation_is_saved(cli, capsys, monkeypatch, tmp_path):
