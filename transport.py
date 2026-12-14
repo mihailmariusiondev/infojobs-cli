@@ -199,6 +199,8 @@ def redirect_stop(location):
 def classify(reply):
     """InfoJobs' stop markers as cli_session verdicts: the bot wall is «logged_out» (Chrome may hold a newer token); a block is its reason."""
     challenge = reply.headers.get("cf-mitigated") == "challenge"
+    if reply.status == 456:  # Imperva's answer to a reese84 token it does not accept (garbled or lapsed): Chrome may hold a newer one
+        return "logged_out"
     if reply.status in (403, 429) or challenge:
         return block_kind(reply.status, challenge)
     if 300 <= reply.status < 400 and reply.status != 304:

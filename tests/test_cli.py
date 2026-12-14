@@ -1095,6 +1095,16 @@ def test_a_refused_wall_token_is_replaced_from_the_owner_chrome_and_the_read_rep
     assert code == 0 and [c[4]["reese84"] for c in seen] == ["stale", "newer"]
 
 
+def test_a_456_from_the_bot_wall_is_a_refused_token_and_the_read_repeats_with_the_chrome_one(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    cli.transport.save_jar(chrome_token("garbled"), cli.transport.wall_file())
+    monkeypatch.setattr(cli_session.jar, "chrome_cookies", lambda *a, **k: chrome_token("newer"))
+    answers = iter([(456, {}, ""), (200, {"content-type": "text/html"}, "<html><title>InfoJobs</title><body>ok</body></html>")])
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": lambda jar: next(answers)})
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert code == 0 and [c[4]["reese84"] for c in seen] == ["garbled", "newer"]
+
+
 def test_the_same_chrome_token_after_a_wall_is_a_stop_with_no_repeat(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     cli.transport.save_jar(chrome_token("same"), cli.transport.wall_file())
