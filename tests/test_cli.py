@@ -1095,11 +1095,20 @@ def test_the_real_send_carries_the_jar_cookies_with_a_chrome_fingerprint_and_kee
         status_code, content = 200, b"ok"
         headers = types.SimpleNamespace(get_list=lambda name: ["IJS=rotated; Path=/; Domain=.www.infojobs.net"], items=lambda: [("Content-Type", "text/html")])
 
-    def fake(method, url, **kw):
-        sent.update(kw); return Reply()
-    monkeypatch.setattr(cli.transport.curl, "request", fake)
+    class FakeSession:
+        def __init__(self, **kw): sent["session"] = kw
+        def __enter__(self): return self
+        def __exit__(self, *exc): return False
+        def request(self, method, url, **kw): sent.update(kw); return Reply()
+    monkeypatch.setattr(cli.transport.curl, "Session", FakeSession)
     jar = http.cookiejar.CookieJar()
     jar.set_cookie(http.cookiejar.Cookie(0, "IJS", "old", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
     status, headers, raw = cli.real_send(jar, "GET", "https://www.infojobs.net/x", {"User-Agent": "u"})
     assert (status, raw) == (200, b"ok") and sent["headers"]["Cookie"] == "IJS=old" and sent["allow_redirects"] is False
     assert re.fullmatch(r"chrome(\d+)?", sent["impersonate"]) and {c.name: c.value for c in jar} == {"IJS": "rotated"}
+    assert sent["session"] == {"trust_env": False}  # a proxy in the environment is never used
+
+
+def test_a_profile_without_last_version_keeps_the_old_fixed_chrome_for_ua_and_fingerprint(cli, monkeypatch, tmp_path):
+    monkeypatch.setattr(cli.transport, "CHROME_PROFILE", str(tmp_path / "no-chrome"))
+    assert cli.transport.chrome_major() == 159 and int(cli.transport.impersonation()[6:]) <= 159

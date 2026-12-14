@@ -248,7 +248,7 @@ def chrome_major():
     try:
         return int(Path(CHROME_PROFILE, "Last Version").read_text().split(".")[0])
     except (OSError, ValueError):
-        return 0
+        return 159  # the old fixed User-Agent's major; UA and TLS fingerprint stay in step
 
 
 # The reese84 token is minted for the User-Agent of the browser that earned it: use that Chrome's own.
@@ -311,7 +311,7 @@ def chrome_wall():
     """The `reese84` bot-wall cookie of the owner Chrome profile, read from its Cookies file on disk: no browser is started, no debugging port used."""
     from yt_dlp.cookies import extract_cookies_from_browser
     try:
-        jar = extract_cookies_from_browser("chrome", CHROME_PROFILE)
+        jar = extract_cookies_from_browser("chrome", os.path.join(CHROME_PROFILE, "Default"))  # not the user-data dir: yt-dlp would take the newest Cookies of any profile
     except Exception:  # no such profile, unreadable store: the caller falls back to its stop
         return []
     return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": bool(c.secure),
@@ -377,8 +377,9 @@ def http_send(jar, method, url, headers, body=None):
     request = Request(url, method=method)
     jar.add_cookie_header(request)
     try:
-        reply = curl.request(method, url, data=body, timeout=18, allow_redirects=False, impersonate=impersonation(),
-                             headers={**headers, **({"Cookie": request.get_header("Cookie")} if request.has_header("Cookie") else {})})
+        with curl.Session(trust_env=False) as session:  # no http_proxy/https_proxy from the environment, as the old urllib opener
+            reply = session.request(method, url, data=body, timeout=18, allow_redirects=False, impersonate=impersonation(),
+                                    headers={**headers, **({"Cookie": request.get_header("Cookie")} if request.has_header("Cookie") else {})})
     except RequestException as error:
         raise OSError(str(error)) from None  # callers treat a dead network as OSError
     cookies = Message()
