@@ -3,6 +3,7 @@ the documented exit code, never in a false ok."""
 import json
 import urllib.error
 
+import cli_session.session
 import pytest
 
 from test_cli import FIXTURES, cli, http_calls, login, run  # noqa: F401  (cli is a fixture)
@@ -31,7 +32,7 @@ def test_http_network_down_is_a_failure_never_ok(cli, capsys, monkeypatch, tmp_p
 
     def down(*args, **kwargs):
         raise urllib.error.URLError("network unreachable")
-    monkeypatch.setattr(cli.transport, "http_send", down)
+    monkeypatch.setattr(cli_session.session, "send", down)
     code, env = run(cli, capsys, monkeypatch, "cv-list")
     assert (code, env["ok"], env["error"]["write_happened"]) == (3, False, False) and env["error"]["code"] == "fetch_failed"
 

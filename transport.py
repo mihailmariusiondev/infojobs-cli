@@ -1,25 +1,21 @@
 """Paced plain-HTTP requests with a cookie jar: sign-in, reads and writes; no browser."""
 
 import base64
-import fcntl
 import http.cookiejar
 import json
 import os
-import random
 import re
 import time
-import types
 import unicodedata
 from contextlib import contextmanager
-from email.message import Message
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.parse import quote_plus, urljoin, urlsplit
-from urllib.request import Request
 from uuid import uuid4
 
-from curl_cffi import requests as curl
-from curl_cffi.requests.exceptions import RequestException
+from cli_session import (
+    Blocked, CoolingDown, LoggedOut, Pacer, Session, entries_from_jar, jar_from_entries, read_jar, renew_from_chrome, user_agent,
+)
+from cli_session import save_jar as write_jar
 
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "infojobs-cli/config")
 
@@ -151,28 +147,30 @@ def runtime_file(name):
     return run_dir / name
 
 
-def cooldown_file():
-    """Pacing clock and cool-down: in XDG_STATE_HOME so a reboot does not wipe an active cool-down."""
-    state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "infojobs-cli"
-    state.mkdir(parents=True, exist_ok=True, mode=0o700)
-    return state / "rate"
+def state_dir():
+    """In XDG_STATE_HOME so a reboot does not wipe an active cool-down."""
+    path = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "infojobs-cli"
+    path.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return path
+
+
+def pacer():
+    """Pacing clock and cool-down in one file under flock (cli_session): one command at a time, at least READ_INTERVAL apart."""
+    return Pacer(state_dir() / "rate", (max(1, MIN_READ_INTERVAL), max(3, MIN_READ_INTERVAL)))
 
 
 @contextmanager
-def paced_request():
-    rate_path = cooldown_file()
-    with rate_path.open("a+", encoding="ascii") as pace:
-        fcntl.flock(pace, fcntl.LOCK_EX)
-        pace.seek(0)
-        if float(pace.read() or "0") > time.time():
-            raise Failure("retry_after", 5)
-        last = rate_path.with_name("last-read")
-        delay = MIN_READ_INTERVAL - (time.time() - last.stat().st_mtime) if last.exists() else 0
-        time.sleep(max(delay, random.uniform(1, 3)))
-        try:
-            yield pace
-        finally:
-            last.touch()
+def paced():
+    """One turn of the pacer for a flow that is not one plain request; a running cool-down is the retry_after stop."""
+    try:
+        with pacer().turn() as cool:
+            yield cool
+    except CoolingDown:
+        raise Failure("retry_after", 5) from None
+
+
+def site():
+    return Session(pacer(), jar_file(), CHROME_PROFILE, load=load_jar, classify=classify, renew=refresh_wall)
 
 
 def block_kind(status, challenge=False):
@@ -189,41 +187,56 @@ def page_block(text):
     return m and ("challenge" if m.group(1).lower() == "just a moment" else "blocked")
 
 
-def wall_renewed(kind):
-    """The bot wall answered but the owner Chrome holds a newer token: save it and let resuming() repeat the read once (no cool-down, nothing was refused for rate)."""
-    if kind == "bot_wall" and refresh_wall():
-        raise Failure("wall_renewed", 3)
+def redirect_stop(location):
+    """The block reason of a redirect target (waiting room, challenge path), else None."""
+    target = urlsplit(location or "")
+    if target.hostname == "infojobs.queue-fair.net" or target.path.startswith("/lavelada"):
+        return "queue_fair"
+    if re.search(r"(?:challenge|cdn-cgi)", target.path, re.I):
+        return "challenge"
 
 
-def block(pace, retry_after, http, error="rate_limited"):
-    """403/429/challenge: persist a cool-down (Retry-After seconds or HTTP date, at least 60 s) and stop."""
-    raw = str(retry_after or "").strip()
-    try:
-        delay = int(raw) if raw.isdecimal() else parsedate_to_datetime(raw).timestamp() - time.time()
-    except (TypeError, ValueError):
-        delay = 0
-    pace.seek(0)
-    pace.truncate()
-    pace.write(str(time.time() + max(60, delay)))
-    pace.flush()
+def classify(reply):
+    """InfoJobs' stop markers as cli_session verdicts: the bot wall is «logged_out» (Chrome may hold a newer token); a block is its reason."""
+    challenge = reply.headers.get("cf-mitigated") == "challenge"
+    if reply.status in (403, 429) or challenge:
+        return block_kind(reply.status, challenge)
+    if 300 <= reply.status < 400 and reply.status != 304:
+        return redirect_stop(reply.headers.get("location")) or "ok"
+    text = reply.body[:60000].decode("latin-1")
+    kind = page_block(text) or ("blocked" if re.search(r"queue-fair\.net/lavelada", text[:12000], re.I) else None)
+    return "logged_out" if kind == "bot_wall" else kind or "ok"
+
+
+def stopped(stop, write_path=None):
+    """The Failure for a cli_session stop. A bot wall Chrome could not renew starts the cool-down here."""
+    if isinstance(stop, CoolingDown):
+        WRITES.pop(write_path, None)  # nothing was sent
+        return Failure("retry_after", 5)
+    if write_path:
+        WRITES[write_path] = "rejected"
+    if isinstance(stop, LoggedOut):
+        pacer().halt("bot_wall")
+        return Failure("bot_wall", 5, http=stop.reply.status)
+    return Failure(stop.verdict, 5, http=stop.reply.status)
+
+
+def block(cool, retry_after, http, error="rate_limited"):
+    """Persist a cool-down (Retry-After seconds or HTTP date, at least 60 s) and stop."""
+    cool(error, retry_after)
     raise Failure(error, 5, http=http)
 
 
 def halt(error, http=None, retry_after=None):
     """A durable stop outside a paced request (waiting room, doctor, drift): same cool-down file, same lock."""
-    with cooldown_file().open("a+", encoding="ascii") as pace:
-        fcntl.flock(pace, fcntl.LOCK_EX)
-        block(pace, retry_after, http, error)
+    pacer().halt(error, retry_after)
+    raise Failure(error, 5, http=http)
 
 
-def redirect_failure(pace, location, status):
+def lapse_failure(location, status):
     target = urlsplit(location or "")
     if target.hostname == "accounts.infojobs.net" and target.path.startswith("/oauth/user/authorize"):
         raise Failure("session_lapsed", 3, http=status, data=location)  # legacy cookies gone, SSO may be alive: resuming() tries it
-    if target.hostname == "infojobs.queue-fair.net" or target.path.startswith("/lavelada"):
-        block(pace, None, status, "queue_fair")
-    if re.search(r"(?:challenge|cdn-cgi)", target.path, re.I):
-        block(pace, None, status, "challenge")
     if target.hostname == "login.infojobs.net" or re.search(r"(?:login|sign-in|signin|oauth)", target.path, re.I):
         raise Failure("login_required", 3, http=status)
 
@@ -244,21 +257,8 @@ CHROME_PROFILE = os.path.expanduser(setting("INFOJOBS_CHROME_PROFILE", "~/.confi
 COOKIE_DOMAIN = "infojobs.net"
 
 
-def chrome_major():
-    try:
-        return int(Path(CHROME_PROFILE, "Last Version").read_text().split(".")[0])
-    except (OSError, ValueError):
-        return 159  # the old fixed User-Agent's major; UA and TLS fingerprint stay in step
-
-
 # The reese84 token is minted for the User-Agent of the browser that earned it: use that Chrome's own.
-USER_AGENT = setting("INFOJOBS_USER_AGENT") or f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{chrome_major()}.0.0.0 Safari/537.36"
-
-
-def impersonation():
-    """curl_cffi's Chrome TLS/HTTP2 fingerprint closest to (not above) the owner Chrome's major; plain "chrome" (its newest) when unknown."""
-    below = sorted(int(n[6:]) for n in curl.BrowserType.__members__ if re.fullmatch(r"chrome\d+", n) and int(n[6:]) <= chrome_major())
-    return f"chrome{below[-1]}" if below else "chrome"
+USER_AGENT = setting("INFOJOBS_USER_AGENT") or user_agent(CHROME_PROFILE)
 
 
 def profile():
@@ -274,11 +274,6 @@ def credential(kind):
 def jar_file():
     return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "infojobs-cli" / (
         f"cookies-{profile().lower()}.json" if profile() else "cookies.json")
-
-
-def cookie_entries(jar):
-    return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": c.secure,
-             "expires": c.expires if c.expires else -1} for c in jar]
 
 
 def import_cookies(entries):
@@ -307,29 +302,9 @@ def import_wall(entries):
     return len(keep)
 
 
-def chrome_wall():
-    """The `reese84` bot-wall cookie of the owner Chrome profile, read from its Cookies file on disk: no browser is started, no debugging port used."""
-    from yt_dlp.cookies import extract_cookies_from_browser
-    try:
-        jar = extract_cookies_from_browser("chrome", os.path.join(CHROME_PROFILE, "Default"))  # not the user-data dir: yt-dlp would take the newest Cookies of any profile
-    except Exception:  # no such profile, unreadable store: the caller falls back to its stop
-        return []
-    return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": bool(c.secure),
-             "expires": c.expires // 1_000_000 - 11644473600 if c.expires and c.expires > 1e14 else c.expires or -1}  # raw Chrome microseconds since 1601
-            for c in jar if c.name == "reese84" and c.domain.lstrip(".").endswith(COOKIE_DOMAIN)]
-
-
 def refresh_wall():
-    """Save the owner Chrome's bot-wall token as wall.json; True only when it differs from the one saved (a repeat of the same token cannot help)."""
-    new = chrome_wall()
-    try:
-        old = json.loads(wall_file().read_text())
-    except (OSError, ValueError):
-        old = []
-    if not new or [e["value"] for e in new] == [e.get("value") for e in old if isinstance(e, dict)]:
-        return False
-    save_jar(new, wall_file())
-    return True
+    """Save the owner Chrome's bot-wall token (its profile files, no browser) as wall.json; True only when it differs from the one saved (a repeat of the same token cannot help)."""
+    return renew_from_chrome(wall_file(), CHROME_PROFILE, COOKIE_DOMAIN, names={"reese84"})
 
 
 def wall_live(entries):
@@ -337,12 +312,7 @@ def wall_live(entries):
 
 
 def save_jar(entries, path=None):
-    path = path or jar_file()
-    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    tmp = path.with_name(path.name + ".part")
-    with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
-        json.dump(entries, f)
-    os.replace(tmp, path)
+    write_jar(path or jar_file(), entries)
 
 
 def load_jar():
@@ -352,41 +322,13 @@ def load_jar():
         raise Failure("login_required", 3) from None
     except ValueError:
         raise Failure("invalid_cookie_file", 2) from None
-    jar = http.cookiejar.CookieJar()
-    try:
-        wall = json.loads(wall_file().read_text())
-    except (OSError, ValueError):
-        wall = []
+    wall = read_jar(wall_file())
     global _wall_checked
     if not wall_live(wall) and not _wall_checked:  # no token yet, or it lapsed: take the owner Chrome's once per command
         _wall_checked = True
         if refresh_wall():
-            wall = json.loads(wall_file().read_text())
-    entries += [e for e in wall if isinstance(e, dict) and e.get("name") not in {x["name"] for x in entries}]
-    for e in entries:
-        domain, expires = e["domain"], e.get("expires")
-        jar.set_cookie(http.cookiejar.Cookie(0, e["name"], e["value"], None, False, domain, True, domain.startswith("."),
-                                             e.get("path", "/"), True, bool(e.get("secure")), expires if expires and expires > 0 else None,
-                                             not expires or expires <= 0, None, None, {}))
-    return jar
-
-
-def http_send(jar, method, url, headers, body=None):
-    """One request with Chrome's TLS/HTTP2 fingerprint (a replayed bot-wall token is often refused without it); returns (status, lower-cased headers, bytes).
-    A 3xx is read, never followed. Cookies go in and out through the jar."""
-    request = Request(url, method=method)
-    jar.add_cookie_header(request)
-    try:
-        with curl.Session(trust_env=False) as session:  # no http_proxy/https_proxy from the environment, as the old urllib opener
-            reply = session.request(method, url, data=body, timeout=18, allow_redirects=False, impersonate=impersonation(),
-                                    headers={**headers, **({"Cookie": request.get_header("Cookie")} if request.has_header("Cookie") else {})})
-    except RequestException as error:
-        raise OSError(str(error)) from None  # callers treat a dead network as OSError
-    cookies = Message()
-    for line in reply.headers.get_list("set-cookie"):
-        cookies["Set-Cookie"] = line
-    jar.extract_cookies(types.SimpleNamespace(info=lambda: cookies), request)
-    return reply.status_code, {key.lower(): value for key, value in reply.headers.items()}, reply.content
+            wall = read_jar(wall_file())
+    return jar_from_entries(entries + [e for e in wall if e.get("name") not in {x["name"] for x in entries}])
 
 
 def browser_headers(referrer, *, document=False, api=False):  # api = cross-origin gateway call
@@ -418,60 +360,28 @@ def decode_body(raw, content_type):
         return raw.decode("utf-8", errors="replace")
 
 
-def http_fetch(spec):
-    """The result dict the in-page fetch returns, from a plain request (reads and writes)."""
-    jar = load_jar()
-    before = cookie_entries(jar)
-    cross_site = urlsplit(spec["url"]).hostname != urlsplit(ORIGIN).hostname
-    headers = {**browser_headers(spec["referrer"], api=cross_site),
-               **({"X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0"} if spec["api"] else {}),
-               **({"X-Adevinta-Bearer": spec["bearer"]} if spec["bearer"] else {}),
-               **({"X-Requested-With": "XMLHttpRequest"} if spec["xhr"] else {}),
-               **({"Content-Type": spec["contentType"], "Origin": ORIGIN} if spec["contentType"] else {})}
-    try:
-        status, reply, raw = http_send(jar, "GET" if spec["body"] is None else "POST", spec["url"], headers,
-                                       None if spec["body"] is None else bytes(spec["body"]))
-    except OSError:
-        return {"error": "fetch_failed"}
-    if cookie_entries(jar) != before:
-        save_jar(cookie_entries(jar))
-    result = {"status": status, "kind": "basic", "retryAfter": reply.get("retry-after"), "challenge": reply.get("cf-mitigated") == "challenge",
-              "body": base64.b64encode(raw).decode("ascii") if spec["binary"] and 200 <= status < 300 else decode_body(raw, reply.get("content-type", ""))}
-    if 300 <= status < 400 and status != 304:
-        result.update(status=0, kind="opaqueredirect", networkStatus=status, location=reply.get("location"))
-    return result
-
-
-def http_document(url, fields, pace):
+def http_document(url, fields):
     """Read one top-level document: no redirects followed, same stop rules."""
-    jar = load_jar()
-    before = cookie_entries(jar)
     headers = browser_headers(None, document=True)
     body = None
     if fields is not None:
         headers["Content-Type"] = "application/x-www-form-urlencoded"
         body = form_encoded(fields.items()).encode("ascii")
     try:
-        status, reply, raw = http_send(jar, "GET" if body is None else "POST", url, headers, body)
+        reply = site().request("GET" if body is None else "POST", url, headers, body, idempotent=True)  # the search POST is a read
+    except (Blocked, LoggedOut) as stop:
+        raise stopped(stop) from None
     except OSError:
         raise Failure("request_failed", 3) from None
-    if cookie_entries(jar) != before:
-        save_jar(cookie_entries(jar))
-    if 300 <= status < 400 and status != 304:
-        destination = urlsplit(urljoin(url, reply.get("location", "")))
-        redirect_failure(pace, destination.geturl(), status)
-        return {"http": status, "location": destination._replace(query="", fragment="").geturl()}
-    if status in (403, 429) or reply.get("cf-mitigated") == "challenge":
-        block(pace, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
-    if status == 401:
-        raise Failure("auth_or_challenge", 3, http=status)
-    if status != 200:
-        raise Failure("http_error", 4, http=status)
-    text = decode_body(raw, reply.get("content-type", ""))
-    if page_block(text):
-        wall_renewed(page_block(text))
-        block(pace, None, status, page_block(text))
-    return {"http": status, "body": text}
+    if 300 <= reply.status < 400 and reply.status != 304:
+        destination = urlsplit(urljoin(url, reply.headers.get("location", "")))
+        lapse_failure(destination.geturl(), reply.status)
+        return {"http": reply.status, "location": destination._replace(query="", fragment="").geturl()}
+    if reply.status == 401:
+        raise Failure("auth_or_challenge", 3, http=reply.status)
+    if reply.status != 200:
+        raise Failure("http_error", 4, http=reply.status)
+    return {"http": reply.status, "body": decode_body(reply.body, reply.headers.get("content-type", ""))}
 
 
 LOGIN_PAGE = ORIGIN + "/candidate/candidate-login/candidate-login.xhtml"
@@ -485,44 +395,46 @@ def password_login():
     if not (email and password):
         raise Failure("login_required", 3)
     jar = http.cookiejar.CookieJar()
-    with paced_request() as pace:
+    with paced() as cool:
         try:
-            http_send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
+            site().send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
             body = json.dumps({"username": email, "usernameEncrypted": False, "password": password, "rememberMe": True,
                                "mfa": {"type": "code", "code": None}}).encode()
-            status, reply, raw = http_send(jar, "POST", LOGIN_API, {
+            status, reply, raw = site().send(jar, "POST", LOGIN_API, {
                 **browser_headers(LOGIN_PAGE), "Accept": "application/json, text/plain, */*",
                 "Content-Type": "application/json;charset=utf-8", "Origin": ORIGIN}, body)
         except OSError:
             raise Failure("login_failed", 4) from None
         if status in (403, 405, 429) or reply.get("cf-mitigated") == "challenge" or page_block(raw[:12000].decode("latin-1")):
-            block(pace, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
+            block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
         try:
             answer = json.loads(raw)
         except ValueError:
             answer = {}
         if status == 400 and answer.get("code") == "BadCredentials":
-            block(pace, 3600, status, "bad_credentials")
+            block(cool, 3600, status, "bad_credentials")
         if status != 200 or "redirectUrl" not in answer:
             raise Failure("login_failed", 4, http=status, data={"code": answer.get("code")})
-    save_jar(cookie_entries(jar))
+    save_jar(entries_from_jar(jar))
 
 
 def http_resume(authorize_url):
     """The OAuth authorize URL the legacy site bounced to, followed hop by hop with the jar (the SSO cookies renew the legacy ones)."""
-    with paced_request() as pace:
+    with paced() as cool:
         jar = load_jar()
         url = authorize_url
         for _ in range(8):
             try:
-                status, reply, _raw = http_send(jar, "GET", url, browser_headers(None, document=True))
+                status, reply, _raw = site().send(jar, "GET", url, browser_headers(None, document=True))
             except OSError:
                 raise Failure("request_failed", 3) from None
             if not (300 <= status < 400 and reply.get("location")):
                 break
             url = urljoin(url, reply["location"])
-        save_jar(cookie_entries(jar))
-        redirect_failure(pace, url, status)
+        save_jar(entries_from_jar(jar))
+        if stop := redirect_stop(url):
+            block(cool, None, status, stop)
+        lapse_failure(url, status)
         if urlsplit(url).hostname != urlsplit(ORIGIN).hostname:
             raise Failure("login_required", 3, http=status)
 
@@ -539,8 +451,6 @@ def resuming(call):
     try:
         return call()
     except Failure as lapsed:
-        if lapsed.error == "wall_renewed":
-            return call()
         if lapsed.error not in ("session_lapsed", "login_required"):
             raise
         authorize_url = lapsed.data if lapsed.error == "session_lapsed" else None
@@ -572,10 +482,7 @@ def document_request(path, *, origin=ORIGIN, fields=None):
     }
     if (origin, urlsplit(path).path) not in allowed or (fields is not None and (origin, path) != (ORIGIN, LEGACY_SEARCH)):
         raise Failure("unsupported_request", 2)
-    def read():
-        with paced_request() as pace:
-            return http_document(origin + path, fields, pace)
-    return resuming(read)
+    return resuming(lambda: http_document(origin + path, fields))
 
 
 def token_timestamps(token):
@@ -637,54 +544,37 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
     ):
         raise Failure("unsupported_request", 2)
     write = fields is not None and path in WRITE_PATHS
-    with paced_request() as pace:
-        spec = {"url": origin + path, "body": None, "contentType": None,
-                "referrer": ORIGIN + referrer if referrer else None, "binary": binary,
-                "api": origin != ORIGIN or path == AUTH_REFRESH, "bearer": bearer,
-                "xhr": path.split("?")[0] in {CONSENT_CHECK, CONSENT_ACCEPT}}
-        if fields is not None:
-            media_type, body = form_body(fields, path == PROFILE_UPDATE)
-            spec.update(body=list(body), contentType=media_type)
+    api = origin != ORIGIN or path == AUTH_REFRESH
+    headers = {**browser_headers(ORIGIN + referrer if referrer else None, api=origin != ORIGIN),
+               **({"X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0"} if api else {}),
+               **({"X-Adevinta-Bearer": bearer} if bearer else {}),
+               **({"X-Requested-With": "XMLHttpRequest"} if path.split("?")[0] in {CONSENT_CHECK, CONSENT_ACCEPT} else {})}
+    body = None
+    if fields is not None:
+        media_type, body = form_body(fields, path == PROFILE_UPDATE)
+        headers.update({"Content-Type": media_type, "Origin": ORIGIN})
+    if write:
+        WRITES[path] = "sent"
+    try:
+        reply = site().request("GET" if body is None else "POST", origin + path, headers, body, idempotent=not write)  # a write is never repeated
+    except (Blocked, LoggedOut) as stop:
+        raise stopped(stop, path if write else None) from None
+    except OSError:
         if write:
-            WRITES[path] = "sent"
-        result = http_fetch(spec)
-        network_status = result.get("networkStatus")
-        if network_status in (403, 429) or result.get("challenge"):
-            if write:
-                WRITES[path] = "rejected"
-            block(pace, result.get("retryAfter"), network_status or result.get("status"),
-                  block_kind(network_status, result.get("challenge")))
-        if not write and network_status and 300 <= network_status < 400:
-            redirect_failure(pace, result.get("location"), network_status)
-        if not write and result.get("error") == "fetch_failed" and network_status == 401:
-            raise unauthenticated(origin, write)
-        if result.get("error"):
-            # tab_changed is caught before fetch; fetch_failed may come after the bytes left (timeout, cut).
-            if write and result["error"] == "fetch_failed":
-                raise Failure("write_unverified", 4)
-            if write:
-                WRITES.pop(path, None)
-            raise Failure(result["error"], 3)
-        status = result["status"]
-        body = result["body"]
-        kind = ("challenge" if result["challenge"] else page_block(body)
-                or ("blocked" if re.search(r"queue-fair\.net/lavelada", body[:12000], re.I) else None))
-        if write and (status in (403, 429) or kind):
-            WRITES[path] = "rejected"
-        if status in (403, 429) or kind:
-            if not write:
-                wall_renewed(kind)
-            block(pace, result.get("retryAfter"), status, block_kind(status, kind == "challenge") if status in (403, 429) else kind)
-        if result["kind"] == "opaqueredirect":
-            if write:
-                raise Failure("write_unverified", 4)
-            raise Failure("redirect_unexpected", 4, http=network_status)
-        if write and (status >= 500 or status == 408):
-            raise Failure("write_unverified", 4, http=status)
+            raise Failure("write_unverified", 4) from None  # the bytes may have left (timeout, cut)
+        raise Failure("fetch_failed", 3) from None
+    status = reply.status
+    if 300 <= status < 400 and status != 304:
         if write:
-            WRITES[path] = "landed" if 200 <= status < 300 else "rejected"
-        if status == 401 or (path == AUTH_REFRESH and status == 406):  # 406 "User non authenticated"
-            raise unauthenticated(origin, write)
-        if not 200 <= status < 300:
-            raise Failure("http_error", 4, http=status)
-        return base64.b64decode(body, validate=True) if binary else body
+            raise Failure("write_unverified", 4)
+        lapse_failure(reply.headers.get("location"), status)
+        raise Failure("redirect_unexpected", 4, http=status)
+    if write and (status >= 500 or status == 408):
+        raise Failure("write_unverified", 4, http=status)
+    if write:
+        WRITES[path] = "landed" if 200 <= status < 300 else "rejected"
+    if status == 401 or (path == AUTH_REFRESH and status == 406):  # 406 "User non authenticated"
+        raise unauthenticated(origin, write)
+    if not 200 <= status < 300:
+        raise Failure("http_error", 4, http=status)
+    return reply.body if binary else decode_body(reply.body, reply.headers.get("content-type", ""))

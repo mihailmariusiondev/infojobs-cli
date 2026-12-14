@@ -123,6 +123,27 @@ wheels = [
 ]
 
 [[package]]
+name = "cli-session"
+version = "0.1.0"
+source = { directory = "../cli-session" }
+dependencies = [
+    { name = "curl-cffi" },
+    { name = "yt-dlp" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "curl-cffi", specifier = "==0.17.1" },
+    { name = "yt-dlp", specifier = "==2026.11.23" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "pytest", specifier = "==9.2.0" },
+    { name = "pytest-socket", specifier = "==0.8.1" },
+]
+
+[[package]]
 name = "colorama"
 version = "0.4.6"
 source = { registry = "https://pypi.org/simple" }
@@ -179,9 +200,8 @@ version = "1.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
-    { name = "curl-cffi" },
+    { name = "cli-session" },
     { name = "soupsieve" },
-    { name = "yt-dlp" },
 ]
 
 [package.dev-dependencies]
@@ -193,9 +213,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "beautifulsoup4", specifier = "==4.15.0" },
-    { name = "curl-cffi", specifier = "==0.17.1" },
+    { name = "cli-session", directory = "../cli-session" },
     { name = "soupsieve", specifier = ">=4.0" },
-    { name = "yt-dlp", specifier = "==2026.11.23" },
 ]
 
 [package.metadata.requires-dev]

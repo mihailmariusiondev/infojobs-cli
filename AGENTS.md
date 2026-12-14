@@ -16,7 +16,7 @@ Skill: `skill/SKILL.md`
 
 ## Gotchas
 - The CLI is the root file `infojobs`; `transport.py`, `pages.py`, `read_schema.py`, `selftest.py` are mapped into the wheel by `pyproject.toml`.
-- `transport.py` holds the HTTP transport (cookie jar `${XDG_DATA_HOME}/infojobs-cli/cookies[-profile].json`, bot-wall token `wall.json`, `password_login`; requests go through curl_cffi with Chrome's TLS fingerprint). No browser code.
+- `transport.py` holds the HTTP transport (cookie jar `${XDG_DATA_HOME}/infojobs-cli/cookies[-profile].json`, bot-wall token `wall.json`, `password_login`; requests, Chrome-profile cookie reads, pacing and cool-down (`rate` state file) come from the `cli-session` library, a git-URL dependency pinned to a commit; this repo keeps the endpoints, the classification of InfoJobs' stop pages and the sign-in). No browser code.
 - Settings `INFOJOBS_READ_INTERVAL`, `INFOJOBS_USER_AGENT`, `INFOJOBS_CHROME_PROFILE`: environment first, then `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config`. Saved forms go to `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli`.
 - Only `apply --send` and CV/profile `--commit` write; every other write command previews. Keep the JSON envelope stable; writes are tested through the recorded socket layer, and live only on a test profile (`INFOJOBS_PROFILE=TEST_A`).
-- `doctor --live` and `--live-form` read the real site: manual only. The bot wall (`bot_wall`) needs a `reese84` token: reads copy it by themselves from the owner Chrome profile's files (`chrome_wall`, `INFOJOBS_CHROME_PROFILE`; no browser, no CDP); never solve it.
+- `doctor --live` and `--live-form` read the real site: manual only. The bot wall (`bot_wall`) needs a `reese84` token: reads copy it by themselves from the owner Chrome profile's files (`refresh_wall` over `cli_session.renew_from_chrome`, `INFOJOBS_CHROME_PROFILE`; no browser, no CDP); never solve it.

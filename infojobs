@@ -1,7 +1,9 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "curl_cffi==0.17.1", "yt-dlp==2026.11.23"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session"]
+# [tool.uv.sources]  # TEMPORARY until cli-session is pushed: then "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@<commit>" and no sources table
+# cli-session = { path = "../cli-session" }
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -27,7 +29,7 @@ import selftest  # noqa: E402
 import transport  # noqa: E402
 from transport import (  # noqa: E402
     APPLY_FORM, APPLY_POST, CONSENT_ACCEPT, CONSENT_CHECK, CV_UPDATE, GATEWAY, LEGACY_ENCODING, ORIGIN, PROFILE_UPDATE, PROVINCE_LOOKUP,
-    Failure, cooldown_file, document_request, form_encoded, legacy_text, request, runtime_file,
+    Failure, document_request, form_encoded, legacy_text, request, runtime_file,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -581,8 +583,8 @@ def doctor(args):
         except metadata.PackageNotFoundError:
             return None
 
-    pause = cooldown_file()
-    until = float(pause.read_text() or "0") if pause.exists() else 0
+    pause = transport.pacer().path
+    until = transport.pacer().state()["until"]
     routes = INVENTORY["endpoints"]
     data = {
         "python": sys.version.split()[0],
@@ -625,7 +627,7 @@ def auth(args):
     if args.operation == "login":
         if not args.cookie_file:
             transport.password_login()
-            return {"cookies": len(transport.cookie_entries(transport.load_jar())), "file": str(path), "source": "password"}
+            return {"cookies": len(transport.entries_from_jar(transport.load_jar())), "file": str(path), "source": "password"}
         entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
         return {"cookies": transport.import_cookies(entries), "file": str(path), "source": "import"}
     if args.operation == "logout":
@@ -645,7 +647,7 @@ def drift(args):
                 for key in ("fixture", "output_fixture") if row.get(key) and not (ROOT / row[key]).exists()]
     bundles = []
     if args.live:
-        with transport.paced_request():
+        with transport.paced():
             pass  # an active cool-down stops drift before any fetch
         for bundle in INVENTORY["bundles"]:
             time.sleep(1)  # public static assets, one at a time
