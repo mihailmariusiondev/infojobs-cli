@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The bot-wall token is read by itself from the owner Chrome profile's files (missing, lapsed or refused; one repeat), requests use that Chrome's User-Agent and a curl_cffi Chrome TLS fingerprint; `auth wall` without a file does the copy on demand.
 - Browser-free sign-in: `infojobs auth login` (and any command without a session) posts the email and password from `INFOJOBS_EMAIL` / `INFOJOBS_PASSWORD` (`INFOJOBS_PROFILE` for other accounts). Writes (`apply --send`, consent, CV and profile `--commit`) now go over HTTP; The Chrome transport (CDP tabs, `INFOJOBS_TRANSPORT`, `INFOJOBS_CDP_*`, the websocket dependency) was deleted. New `auth wall` imports the `reese84` bot-wall token; a wall page ends in `bot_wall`. `auth login --from-chrome` was removed.
 - HTTP transport: `infojobs auth login|status|logout` keeps the site's cookies in a 0600 file and reads (every command but `apply --send` and the CV/profile `--commit`) go over plain HTTP with no Chrome. Chrome stays the transport until a cookie file exists, and for writes.
 - `doctor --live` checks the session through the CLI's own tab instead of requiring an open InfoJobs tab (`infojobs_tab_missing` is gone); a signed-out session is `login_required`. The `infojobs_tab` and `login_page` fields of its `live` object are replaced by `session`.

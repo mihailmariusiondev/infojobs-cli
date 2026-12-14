@@ -49,7 +49,9 @@ def cli(tmp_path, monkeypatch):
         charset = re.search(r"<meta[^>]*charset=[\"']?([\w-]+)", text[:8192]) if isinstance(text, str) else None
         return status, headers, text.encode(charset.group(1) if charset else "utf-8") if isinstance(text, str) else text
 
+    m.real_send = t.http_send
     monkeypatch.setattr(t, "http_send", send)
+    monkeypatch.setattr(t, "chrome_wall", lambda: [])  # never the host's real Chrome profile
     m.resumed, m.resume_session = [], t.resume_session  # a lapsed session would follow the OAuth redirects: record instead
     monkeypatch.setattr(t, "resume_session", m.resumed.append)
     monkeypatch.setattr(t, "time", types.SimpleNamespace(sleep=lambda s: None, time=__import__("time").time))
@@ -889,7 +891,6 @@ def test_auth_login_keeps_only_infojobs_cookies_privately(cli, capsys, monkeypat
 def test_auth_login_rejects_foreign_or_missing_source(cli, capsys, monkeypatch, tmp_path):
     f = tmp_path / "c.json"; f.write_text(json.dumps(COOKIES[1:]))
     assert run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))[0] == 2
-    assert run(cli, capsys, monkeypatch, "auth", "wall")[0] == 2
     assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 3  # no cookies and no INFOJOBS_EMAIL / INFOJOBS_PASSWORD
 
 
@@ -1040,10 +1041,65 @@ def test_auth_wall_keeps_only_the_reese84_token_and_every_read_carries_it(cli, c
     assert run(cli, capsys, monkeypatch, "cv-list")[0] == 0 and seen[0][4] == {"IJS": "fake-ij", "reese84": "tok"}
 
 
+def chrome_token(value):
+    return [{"name": "reese84", "value": value, "domain": ".infojobs.net", "path": "/", "secure": False, "expires": -1}]
+
+
 def test_bot_wall_page_is_a_stop_with_the_token_step(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html"}, WALL_PAGE)})
     code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
-    assert code == 5 and env["error"]["code"] == "bot_wall" and "auth wall" in env["error"]["next_step"]
+    assert code == 5 and env["error"]["code"] == "bot_wall" and "open infojobs.net once in the owner Chrome" in env["error"]["next_step"]
     code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
     assert env["error"]["code"] == "retry_after" and len(seen) == 1
+
+
+def test_a_missing_wall_token_is_copied_from_the_owner_chrome_before_the_first_read(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    monkeypatch.setattr(cli.transport, "chrome_wall", lambda: chrome_token("from-chrome"))
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, "[]")})
+    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 0 and seen[0][4]["reese84"] == "from-chrome"
+    assert "from-chrome" in cli.transport.wall_file().read_text()
+
+
+def test_a_refused_wall_token_is_replaced_from_the_owner_chrome_and_the_read_repeats_once(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    cli.transport.save_jar(chrome_token("stale"), cli.transport.wall_file())
+    monkeypatch.setattr(cli.transport, "chrome_wall", lambda: chrome_token("newer"))
+    pages = iter([WALL_PAGE, "<html><title>InfoJobs</title><body>ok</body></html>"])
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": lambda jar: (200, {"content-type": "text/html"}, next(pages))})
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert code == 0 and [c[4]["reese84"] for c in seen] == ["stale", "newer"]
+
+
+def test_the_same_chrome_token_after_a_wall_is_a_stop_with_no_repeat(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    cli.transport.save_jar(chrome_token("same"), cli.transport.wall_file())
+    monkeypatch.setattr(cli.transport, "chrome_wall", lambda: chrome_token("same"))
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html"}, WALL_PAGE)})
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert code == 5 and env["error"]["code"] == "bot_wall" and len(seen) == 1
+
+
+def test_auth_wall_without_a_file_copies_the_token_from_the_owner_chrome(cli, capsys, monkeypatch):
+    monkeypatch.setattr(cli.transport, "chrome_wall", lambda: chrome_token("secret-reese"))
+    code, env = run(cli, capsys, monkeypatch, "auth", "wall")
+    assert code == 0 and env["data"]["refreshed"] is True and "secret-reese" not in json.dumps(env)
+
+
+def test_the_real_send_carries_the_jar_cookies_with_a_chrome_fingerprint_and_keeps_set_cookie(cli, monkeypatch):
+    import http.cookiejar
+    sent = {}
+
+    class Reply:
+        status_code, content = 200, b"ok"
+        headers = types.SimpleNamespace(get_list=lambda name: ["IJS=rotated; Path=/; Domain=.www.infojobs.net"], items=lambda: [("Content-Type", "text/html")])
+
+    def fake(method, url, **kw):
+        sent.update(kw); return Reply()
+    monkeypatch.setattr(cli.transport.curl, "request", fake)
+    jar = http.cookiejar.CookieJar()
+    jar.set_cookie(http.cookiejar.Cookie(0, "IJS", "old", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
+    status, headers, raw = cli.real_send(jar, "GET", "https://www.infojobs.net/x", {"User-Agent": "u"})
+    assert (status, raw) == (200, b"ok") and sent["headers"]["Cookie"] == "IJS=old" and sent["allow_redirects"] is False
+    assert re.fullmatch(r"chrome(\d+)?", sent["impersonate"]) and {c.name: c.value for c in jar} == {"IJS": "rotated"}

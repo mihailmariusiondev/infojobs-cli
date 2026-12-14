@@ -1,3 +1,4 @@
 # Copy to ${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config. Account credentials never go here: INFOJOBS_EMAIL / INFOJOBS_PASSWORD come from the environment.
 INFOJOBS_READ_INTERVAL=0
-# INFOJOBS_USER_AGENT=...         # User-Agent of the HTTP transport
+# INFOJOBS_USER_AGENT=...         # User-Agent of the HTTP transport (default: the owner Chrome's own, from its profile)
+# INFOJOBS_CHROME_PROFILE=~/.config/google-chrome  # owner Chrome user-data dir; its bot-wall token is read from the files on disk, never launched

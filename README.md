@@ -25,7 +25,7 @@ infojobs doctor --live
 
 It posts what the site's own login page posts (`/webapp/1/iam-candidate/login`), keeps the cookies in a 0600 file under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/` (`cookies.json`, or `cookies-<profile>.json`) and writes rotated cookies back. A lapsed session is renewed through the OAuth redirects, then by a new sign-in. A wrong password stops the CLI for an hour. `infojobs auth status` shows cookie names, `auth logout` deletes the file. Every command, writes included (`apply --send`, the consent, CV and profile `--commit`), goes over HTTP. Two-step (emailed code) sign-in is not implemented: the account must not ask for one.
 
-InfoJobs also runs a bot wall on its legacy pages (`.xhtml`). A session without a valid `reese84` token gets «No podemos identificar tu navegador» after a few page requests; the CLI stops with `bot_wall`. Only the site's browser script mints that token, so import one made elsewhere: `infojobs auth wall --cookie-file cookies.json` keeps only its `reese84` cookie (`wall.json`, shared by every profile). The token is tied to the User-Agent that obtained it (`INFOJOBS_USER_AGENT`) and lapses within hours to days; the sign-in and the JSON endpoints work without it.
+InfoJobs also runs a bot wall on its legacy pages (`.xhtml`). A session without a valid `reese84` token gets «No podemos identificar tu navegador» after a few page requests; the CLI stops with `bot_wall`. Only the site's browser script mints that token, so the CLI reads the one the owner Chrome earned from the profile's files on disk (`INFOJOBS_CHROME_PROFILE`; no browser is started) when it has none, when it lapsed or when the wall answers, then repeats the read once; if Chrome holds no newer token it stops with `bot_wall` (open infojobs.net once in the owner Chrome). `infojobs auth wall` does the copy on demand (or `--cookie-file cookies.json` keeps only the `reese84` cookie of a file); it is saved as `wall.json`, shared by every profile. Requests carry that Chrome's User-Agent and a curl_cffi Chrome TLS fingerprint. The token lapses within hours to days; the sign-in and the JSON endpoints work without it.
 
 `auth login --cookie-file FILE` (or `-` for stdin) instead imports a JSON list of cookies (`name`, `value`, `domain`, `path`, `secure`, `expires`). Copy [config.example](config.example) to `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` to change the defaults. Matching environment variables take precedence.
 
@@ -33,7 +33,8 @@ InfoJobs also runs a bot wall on its legacy pages (`.xhtml`). A session without 
 |---|---|---|
 | `INFOJOBS_EMAIL`, `INFOJOBS_PASSWORD` | unset | Account to sign in with (environment only) |
 | `INFOJOBS_PROFILE` | unset | Selects `INFOJOBS_<PROFILE>_EMAIL` / `_PASSWORD` and its own cookie file |
-| `INFOJOBS_USER_AGENT` | recent Chrome on Linux | User-Agent of the HTTP transport; use the one of the browser a `reese84` token came from |
+| `INFOJOBS_USER_AGENT` | the owner Chrome's own, from its profile | User-Agent of the HTTP transport; must be the one of the browser a `reese84` token came from |
+| `INFOJOBS_CHROME_PROFILE` | `~/.config/google-chrome` | Chrome user-data dir whose Cookies file gives the `reese84` token (read from disk, never launched) |
 | `INFOJOBS_READ_INTERVAL` | `0` | Minimum seconds between requests. Live selftest uses at least 10 |
 
 ## Examples
@@ -163,7 +164,7 @@ Setup:
   doctor [--live]
       Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check the signed-in session.
   auth [--cookie-file FILE] {login,status,logout,wall}
-      Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file (it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.
+      Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file, or of the owner Chrome profile without --cookie-file (reads do that by themselves; it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.
   drift [--live]
       Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).
   selftest [--live]

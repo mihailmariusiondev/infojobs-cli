@@ -8,14 +8,18 @@ import os
 import random
 import re
 import time
+import types
 import unicodedata
 from contextlib import contextmanager
+from email.message import Message
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.error import HTTPError
 from urllib.parse import quote_plus, urljoin, urlsplit
-from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from urllib.request import Request
 from uuid import uuid4
+
+from curl_cffi import requests as curl
+from curl_cffi.requests.exceptions import RequestException
 
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "infojobs-cli/config")
 
@@ -80,6 +84,7 @@ class Failure(Exception):
 
 
 _access_token = None
+_wall_checked = False
 _interval = setting("INFOJOBS_READ_INTERVAL", "0")
 MIN_READ_INTERVAL = int(_interval) if _interval.isdecimal() else 0
 
@@ -184,6 +189,12 @@ def page_block(text):
     return m and ("challenge" if m.group(1).lower() == "just a moment" else "blocked")
 
 
+def wall_renewed(kind):
+    """The bot wall answered but the owner Chrome holds a newer token: save it and let resuming() repeat the read once (no cool-down, nothing was refused for rate)."""
+    if kind == "bot_wall" and refresh_wall():
+        raise Failure("wall_renewed", 3)
+
+
 def block(pace, retry_after, http, error="rate_limited"):
     """403/429/challenge: persist a cool-down (Retry-After seconds or HTTP date, at least 60 s) and stop."""
     raw = str(retry_after or "").strip()
@@ -228,8 +239,26 @@ def unauthenticated(origin, write):
 
 # --- HTTP transport: a cookie jar filled by `infojobs auth login` (password sign-in) ---
 
-USER_AGENT = setting("INFOJOBS_USER_AGENT", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36")
+# The owner Chrome's user-data dir: its Cookies file is read from disk (no browser started) for the bot-wall token, and its version gives the User-Agent.
+CHROME_PROFILE = os.path.expanduser(setting("INFOJOBS_CHROME_PROFILE", "~/.config/google-chrome"))
 COOKIE_DOMAIN = "infojobs.net"
+
+
+def chrome_major():
+    try:
+        return int(Path(CHROME_PROFILE, "Last Version").read_text().split(".")[0])
+    except (OSError, ValueError):
+        return 0
+
+
+# The reese84 token is minted for the User-Agent of the browser that earned it: use that Chrome's own.
+USER_AGENT = setting("INFOJOBS_USER_AGENT") or f"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{chrome_major()}.0.0.0 Safari/537.36"
+
+
+def impersonation():
+    """curl_cffi's Chrome TLS/HTTP2 fingerprint closest to (not above) the owner Chrome's major; plain "chrome" (its newest) when unknown."""
+    below = sorted(int(n[6:]) for n in curl.BrowserType.__members__ if re.fullmatch(r"chrome\d+", n) and int(n[6:]) <= chrome_major())
+    return f"chrome{below[-1]}" if below else "chrome"
 
 
 def profile():
@@ -278,6 +307,35 @@ def import_wall(entries):
     return len(keep)
 
 
+def chrome_wall():
+    """The `reese84` bot-wall cookie of the owner Chrome profile, read from its Cookies file on disk: no browser is started, no debugging port used."""
+    from yt_dlp.cookies import extract_cookies_from_browser
+    try:
+        jar = extract_cookies_from_browser("chrome", CHROME_PROFILE)
+    except Exception:  # no such profile, unreadable store: the caller falls back to its stop
+        return []
+    return [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path, "secure": bool(c.secure),
+             "expires": c.expires // 1_000_000 - 11644473600 if c.expires and c.expires > 1e14 else c.expires or -1}  # raw Chrome microseconds since 1601
+            for c in jar if c.name == "reese84" and c.domain.lstrip(".").endswith(COOKIE_DOMAIN)]
+
+
+def refresh_wall():
+    """Save the owner Chrome's bot-wall token as wall.json; True only when it differs from the one saved (a repeat of the same token cannot help)."""
+    new = chrome_wall()
+    try:
+        old = json.loads(wall_file().read_text())
+    except (OSError, ValueError):
+        old = []
+    if not new or [e["value"] for e in new] == [e.get("value") for e in old if isinstance(e, dict)]:
+        return False
+    save_jar(new, wall_file())
+    return True
+
+
+def wall_live(entries):
+    return any(e.get("name") == "reese84" and (not e.get("expires") or e["expires"] <= 0 or e["expires"] > time.time()) for e in entries if isinstance(e, dict))
+
+
 def save_jar(entries, path=None):
     path = path or jar_file()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -299,6 +357,11 @@ def load_jar():
         wall = json.loads(wall_file().read_text())
     except (OSError, ValueError):
         wall = []
+    global _wall_checked
+    if not wall_live(wall) and not _wall_checked:  # no token yet, or it lapsed: take the owner Chrome's once per command
+        _wall_checked = True
+        if refresh_wall():
+            wall = json.loads(wall_file().read_text())
     entries += [e for e in wall if isinstance(e, dict) and e.get("name") not in {x["name"] for x in entries}]
     for e in entries:
         domain, expires = e["domain"], e.get("expires")
@@ -308,20 +371,21 @@ def load_jar():
     return jar
 
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None  # a 3xx is read, never followed: the callers decide
-
-
 def http_send(jar, method, url, headers, body=None):
-    """One request; returns (status, lower-cased headers, bytes). Cookies go in and out through the jar."""
-    opener = build_opener(ProxyHandler({}), NoRedirect, HTTPCookieProcessor(jar))
+    """One request with Chrome's TLS/HTTP2 fingerprint (a replayed bot-wall token is often refused without it); returns (status, lower-cased headers, bytes).
+    A 3xx is read, never followed. Cookies go in and out through the jar."""
+    request = Request(url, method=method)
+    jar.add_cookie_header(request)
     try:
-        reply = opener.open(Request(url, data=body, method=method, headers=headers), timeout=18)
-    except HTTPError as error:
-        reply = error
-    with reply:
-        return reply.status, {key.lower(): value for key, value in reply.headers.items()}, reply.read()
+        reply = curl.request(method, url, data=body, timeout=18, allow_redirects=False, impersonate=impersonation(),
+                             headers={**headers, **({"Cookie": request.get_header("Cookie")} if request.has_header("Cookie") else {})})
+    except RequestException as error:
+        raise OSError(str(error)) from None  # callers treat a dead network as OSError
+    cookies = Message()
+    for line in reply.headers.get_list("set-cookie"):
+        cookies["Set-Cookie"] = line
+    jar.extract_cookies(types.SimpleNamespace(info=lambda: cookies), request)
+    return reply.status_code, {key.lower(): value for key, value in reply.headers.items()}, reply.content
 
 
 def browser_headers(referrer, *, document=False, api=False):  # api = cross-origin gateway call
@@ -404,6 +468,7 @@ def http_document(url, fields, pace):
         raise Failure("http_error", 4, http=status)
     text = decode_body(raw, reply.get("content-type", ""))
     if page_block(text):
+        wall_renewed(page_block(text))
         block(pace, None, status, page_block(text))
     return {"http": status, "body": text}
 
@@ -473,6 +538,8 @@ def resuming(call):
     try:
         return call()
     except Failure as lapsed:
+        if lapsed.error == "wall_renewed":
+            return call()
         if lapsed.error not in ("session_lapsed", "login_required"):
             raise
         authorize_url = lapsed.data if lapsed.error == "session_lapsed" else None
@@ -604,6 +671,8 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
         if write and (status in (403, 429) or kind):
             WRITES[path] = "rejected"
         if status in (403, 429) or kind:
+            if not write:
+                wall_renewed(kind)
             block(pace, result.get("retryAfter"), status, block_kind(status, kind == "challenge") if status in (403, 429) else kind)
         if result["kind"] == "opaqueredirect":
             if write:

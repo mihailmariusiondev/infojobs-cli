@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "curl_cffi==0.17.1", "yt-dlp==2026.11.23"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -79,7 +79,7 @@ def envelope(exit_code, data=None, failure=None):
     elif failure.get("http") == 429 or failure["code"] in {"retry_after", "rate_limited"}:
         next_step = "Wait for the InfoJobs cool-down. Check the remaining time with infojobs doctor, then retry a read."
     elif failure["code"] == "bot_wall":
-        next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint: import one with infojobs auth wall --cookie-file FILE (cookies saved by a browser that opened infojobs.net with the same User-Agent), then retry."
+        next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint, and the owner Chrome holds no newer one: open infojobs.net once in the owner Chrome, then retry."
     elif failure["code"] == "auth_or_challenge":
         next_step = "Sign in again with infojobs auth login (stored email and password), then retry the read."
     elif failure["code"] == "fetch_failed":
@@ -618,8 +618,8 @@ def auth(args):
     """Manage the cookie file the HTTP transport reads. Cookie values are never printed."""
     path = transport.jar_file()
     if args.operation == "wall":
-        if not args.cookie_file:
-            raise Failure("login_needs_one_source", 2)
+        if not args.cookie_file:  # every read does this by itself when the token is missing, lapsed or refused
+            return {"refreshed": transport.refresh_wall(), "wall_token": transport.wall_file().exists(), "file": str(transport.wall_file()), "source": "chrome-profile"}
         entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
         return {"cookies": transport.import_wall(entries), "file": str(transport.wall_file())}
     if args.operation == "login":
@@ -760,7 +760,7 @@ def main():
 
     command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check the signed-in session.", doctor).add_argument(
         "--live", action="store_true", help="Check the waiting room and the signed-in session with one CV-list read")
-    sub = command("auth", "Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file (it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.", auth)
+    sub = command("auth", "Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file, or of the owner Chrome profile without --cookie-file (reads do that by themselves; it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.", auth)
     sub.add_argument("operation", choices=["login", "status", "logout", "wall"])
     sub.add_argument("--cookie-file", metavar="FILE", help="login or wall: import a JSON list of cookies (name, value, domain, path, secure, expires), or - for stdin, instead of signing in")
     command("drift", "Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).", drift).add_argument(
