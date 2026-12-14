@@ -273,7 +273,10 @@ def block_kind(status, challenge=False):
 
 
 def page_block(text):
-    """The error code for a block page by its title («Just a moment» is a challenge; Access Denied and the queue are not), else None."""
+    """The error code for a block page by its title («Just a moment» is a challenge; Access Denied and the queue are not), else None.
+    «No podemos identificar tu navegador» is the bot wall that wants the `reese84` token (auth wall)."""
+    if "No podemos identificar tu navegador" in text[:60000] and "<html" in text[:300].lower():
+        return "bot_wall"
     m = re.search(r"<title>[^<]*(Just a moment|Access Denied|Queue-Fair)", text[:12000], re.I)
     return m and ("challenge" if m.group(1).lower() == "just a moment" else "blocked")
 
@@ -326,14 +329,24 @@ USER_AGENT = setting("INFOJOBS_USER_AGENT", "Mozilla/5.0 (X11; Linux x86_64) App
 COOKIE_DOMAIN = "infojobs.net"
 
 
+def profile():
+    """INFOJOBS_PROFILE=TEST_A selects INFOJOBS_TEST_A_EMAIL / _PASSWORD and its own cookie file; unset = the default account."""
+    return re.sub(r"[^A-Z0-9]+", "_", setting("INFOJOBS_PROFILE").upper()).strip("_")
+
+
+def credential(kind):
+    """INFOJOBS_[<PROFILE>_]EMAIL|PASSWORD from the environment only (never the config file, never argv)."""
+    return os.environ.get("INFOJOBS_" + (profile() + "_" if profile() else "") + kind, "")
+
+
 def jar_file():
-    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "infojobs-cli" / "cookies.json"
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "infojobs-cli" / (
+        f"cookies-{profile().lower()}.json" if profile() else "cookies.json")
 
 
 def http_mode():
-    """INFOJOBS_TRANSPORT=chrome|http|auto (default): auto uses HTTP once a cookie file exists, Chrome until then."""
-    mode = setting("INFOJOBS_TRANSPORT", "auto")
-    return mode == "http" or (mode == "auto" and jar_file().exists())
+    """INFOJOBS_TRANSPORT=http (default) or chrome (legacy: every request runs in a signed-in Chrome tab)."""
+    return setting("INFOJOBS_TRANSPORT", "http") != "chrome"
 
 
 def cookie_entries(jar):
@@ -351,8 +364,24 @@ def import_cookies(entries):
     return len(keep)
 
 
-def save_jar(entries):
-    path = jar_file()
+def wall_file():
+    return jar_file().with_name("wall.json")
+
+
+def import_wall(entries):
+    """Keep only the `reese84` cookie of a cookie list: InfoJobs' bot wall serves its pages to a client that holds one
+    (a token a browser minted for its User-Agent, not tied to the account) and every profile shares it. Accepts a cookie list or {"cookies": [...]}."""
+    entries = entries.get("cookies") if isinstance(entries, dict) else entries
+    keep = [e for e in entries if isinstance(e, dict) and e.get("name") == "reese84" and isinstance(e.get("value"), str)
+            and str(e.get("domain", "")).lstrip(".").endswith(COOKIE_DOMAIN)] if isinstance(entries, list) else []
+    if not keep:
+        raise Failure("invalid_cookie_file", 2)
+    save_jar(keep, wall_file())
+    return len(keep)
+
+
+def save_jar(entries, path=None):
+    path = path or jar_file()
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     tmp = path.with_name(path.name + ".part")
     with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
@@ -368,26 +397,17 @@ def load_jar():
     except ValueError:
         raise Failure("invalid_cookie_file", 2) from None
     jar = http.cookiejar.CookieJar()
+    try:
+        wall = json.loads(wall_file().read_text())
+    except (OSError, ValueError):
+        wall = []
+    entries += [e for e in wall if isinstance(e, dict) and e.get("name") not in {x["name"] for x in entries}]
     for e in entries:
         domain, expires = e["domain"], e.get("expires")
         jar.set_cookie(http.cookiejar.Cookie(0, e["name"], e["value"], None, False, domain, True, domain.startswith("."),
                                              e.get("path", "/"), True, bool(e.get("secure")), expires if expires and expires > 0 else None,
                                              not expires or expires <= 0, None, None, {}))
     return jar
-
-
-def cookies_from_chrome():
-    """One browser-level CDP read of the account cookies (what `auth login --from-chrome` imports); values never printed."""
-    try:
-        with build_opener(ProxyHandler({})).open(f"{CDP}/json/version", timeout=5) as response:
-            uri = json.load(response)["webSocketDebuggerUrl"]
-        with closing(create_connection(uri, suppress_origin=True, timeout=15)) as ws:
-            ws.send(json.dumps({"id": 1, "method": "Storage.getCookies"}))
-            while (event := json.loads(ws.recv())).get("id") != 1:
-                continue
-        return event["result"]["cookies"]
-    except (OSError, ValueError, KeyError, WebSocketException):
-        raise Failure("chrome_unreachable", 3) from None
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -436,7 +456,7 @@ def decode_body(raw, content_type):
 
 
 def http_fetch(spec):
-    """The result dict the in-page fetch returns, from a plain request. Reads only: writes keep the Chrome transport."""
+    """The result dict the in-page fetch returns, from a plain request (reads and writes)."""
     jar = load_jar()
     before = cookie_entries(jar)
     cross_site = urlsplit(spec["url"]).hostname != urlsplit(ORIGIN).hostname
@@ -444,7 +464,7 @@ def http_fetch(spec):
                **({"X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0"} if spec["api"] else {}),
                **({"X-Adevinta-Bearer": spec["bearer"]} if spec["bearer"] else {}),
                **({"X-Requested-With": "XMLHttpRequest"} if spec["xhr"] else {}),
-               **({"Content-Type": spec["contentType"]} if spec["contentType"] else {})}
+               **({"Content-Type": spec["contentType"], "Origin": ORIGIN} if spec["contentType"] else {})}
     try:
         status, reply, raw = http_send(jar, "GET" if spec["body"] is None else "POST", spec["url"], headers,
                                        None if spec["body"] is None else bytes(spec["body"]))
@@ -488,6 +508,40 @@ def http_document(url, fields, pace):
     if page_block(text):
         block(pace, None, status, page_block(text))
     return {"http": status, "body": text}
+
+
+LOGIN_PAGE = ORIGIN + "/candidate/candidate-login/candidate-login.xhtml"
+LOGIN_API = ORIGIN + "/webapp/1/iam-candidate/login"
+
+
+def password_login():
+    """Sign in over plain HTTP with the profile's email and password (what the login page's own script posts) and keep the cookies.
+    A wrong password stops for an hour: retrying could lock the account."""
+    email, password = credential("EMAIL"), credential("PASSWORD")
+    if not (email and password):
+        raise Failure("login_required", 3)
+    jar = http.cookiejar.CookieJar()
+    with paced_request() as pace:
+        try:
+            http_send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
+            body = json.dumps({"username": email, "usernameEncrypted": False, "password": password, "rememberMe": True,
+                               "mfa": {"type": "code", "code": None}}).encode()
+            status, reply, raw = http_send(jar, "POST", LOGIN_API, {
+                **browser_headers(LOGIN_PAGE), "Accept": "application/json, text/plain, */*",
+                "Content-Type": "application/json;charset=utf-8", "Origin": ORIGIN}, body)
+        except OSError:
+            raise Failure("login_failed", 4) from None
+        if status in (403, 405, 429) or reply.get("cf-mitigated") == "challenge" or page_block(raw[:12000].decode("latin-1")):
+            block(pace, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
+        try:
+            answer = json.loads(raw)
+        except ValueError:
+            answer = {}
+        if status == 400 and answer.get("code") == "BadCredentials":
+            block(pace, 3600, status, "bad_credentials")
+        if status != 200 or "redirectUrl" not in answer:
+            raise Failure("login_failed", 4, http=status, data={"code": answer.get("code")})
+    save_jar(cookie_entries(jar))
 
 
 def http_resume(authorize_url):
@@ -539,18 +593,26 @@ def resume_session(authorize_url):
 
 
 def resuming(call):
-    """Run a read; if InfoJobs bounced it to the OAuth authorize URL, resume the session once and retry."""
+    """Run a read. If InfoJobs bounced it to the OAuth authorize URL, resume the session once; if the session is gone
+    (no cookies, or the SSO is dead too) sign in with the profile's password; then retry once."""
     try:
         return call()
     except Failure as lapsed:
-        if lapsed.error != "session_lapsed":
+        if lapsed.error not in ("session_lapsed", "login_required"):
             raise
-        authorize_url = lapsed.data
-    resume_session(authorize_url)
+        authorize_url = lapsed.data if lapsed.error == "session_lapsed" else None
+    try:
+        if authorize_url is None:
+            raise Failure("login_required", 3)
+        resume_session(authorize_url)
+    except Failure as dead:
+        if dead.error != "login_required" or not http_mode() or not credential("PASSWORD"):
+            raise
+        password_login()
     try:
         return call()
     except Failure as again:
-        if again.error == "session_lapsed":  # still bounced after the SSO round trip: a real sign-in is needed
+        if again.error == "session_lapsed":  # still bounced after the sign-in: the account itself is refused
             raise Failure("auth_or_challenge" if again.http == 401 else "login_required", 3, http=again.http) from None
         raise
 
@@ -707,7 +769,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
     ):
         raise Failure("unsupported_request", 2)
     write = fields is not None and path in WRITE_PATHS
-    over_http = http_mode() and not write
+    over_http = http_mode()
     target = None if over_http else current_page()
     with paced_request() as pace:
         spec = {"url": origin + path, "body": None, "contentType": None,

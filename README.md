@@ -11,37 +11,30 @@ git clone https://github.com/mihailmariusiondev/infojobs-cli.git && cd infojobs-
 python3 -m pip install .
 ```
 
-Run `infojobs doctor` and `infojobs selftest` for local checks. Both work without Chrome or an InfoJobs account.
+Run `infojobs doctor` and `infojobs selftest` for local checks. Both work without an InfoJobs account.
 
-## Connect without a browser (HTTP transport)
+## Sign in (plain HTTP, no browser)
 
-Import the site's cookies once; reads then go over plain HTTP with that cookie file, and Chrome is not needed again until the session needs a real sign-in.
+The CLI signs in by itself with the account's email and password, read from the environment (never from argv, never printed):
 
 ```sh
-infojobs auth login --cookie-file cookies.json    # or --cookie-file - for stdin, or --from-chrome (one CDP read)
+export INFOJOBS_EMAIL=you@example.com INFOJOBS_PASSWORD=...     # or INFOJOBS_<PROFILE>_EMAIL / _PASSWORD with INFOJOBS_PROFILE=<PROFILE>
+infojobs auth login        # optional: every command signs in by itself when it has no session
 infojobs doctor --live
 ```
 
-The file is a JSON list of cookies (`name`, `value`, `domain`, `path`, `secure`, `expires`). It is stored 0600 under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/cookies.json`; rotated cookies the site sets are written back. `infojobs auth status` shows the cookie names, `auth logout` deletes the file. Writes (`apply --send`, CV and profile `--commit`) still use the Chrome transport below. `INFOJOBS_TRANSPORT=chrome|http|auto` forces one (default `auto`: HTTP once the cookie file exists). A lapsed session is renewed over HTTP through the OAuth redirects; if that fails the command reports `login_required`, and importing fresh cookies fixes it.
+It posts what the site's own login page posts (`/webapp/1/iam-candidate/login`), keeps the cookies in a 0600 file under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/` (`cookies.json`, or `cookies-<profile>.json`) and writes rotated cookies back. A lapsed session is renewed through the OAuth redirects, then by a new sign-in. A wrong password stops the CLI for an hour. `infojobs auth status` shows cookie names, `auth logout` deletes the file. Every command, writes included (`apply --send`, the consent, CV and profile `--commit`), goes over HTTP. Two-step (emailed code) sign-in is not implemented: the account must not ask for one.
 
-## Connect Chrome
+InfoJobs also runs a bot wall on its legacy pages (`.xhtml`). A session without a valid `reese84` token gets «No podemos identificar tu navegador» after a few page requests; the CLI stops with `bot_wall`. Only the site's browser script mints that token, so import one made elsewhere: `infojobs auth wall --cookie-file cookies.json` keeps only its `reese84` cookie (`wall.json`, shared by every profile). The token is tied to the User-Agent that obtained it (`INFOJOBS_USER_AGENT`) and lapses within hours to days; the sign-in and the JSON endpoints work without it.
 
-Start Chrome with a dedicated profile and a local DevTools port. Open InfoJobs in that browser and sign in.
-
-```sh
-google-chrome --user-data-dir="$HOME/.config/infojobs-chrome" --remote-debugging-port=9222
-infojobs doctor --live
-infojobs cv-list
-```
-
-`doctor --live` reads Chrome's tab list and checks the session through the CLI's own tab, so no InfoJobs tab has to be open. A signed-out session reports `login_required`. Copy [config.example](config.example) to `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` to change the defaults. Matching environment variables take precedence.
+`auth login --cookie-file FILE` (or `-` for stdin) instead imports a JSON list of cookies (`name`, `value`, `domain`, `path`, `secure`, `expires`). Copy [config.example](config.example) to `${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config` to change the defaults. Matching environment variables take precedence.
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `INFOJOBS_CDP_PORT` | `9222` | Local DevTools port |
-| `INFOJOBS_CDP_LOCK` | unset | Optional lock shared with other local Chrome clients |
-| `INFOJOBS_TRANSPORT` | `auto` | `chrome`, `http` or `auto` (HTTP once a cookie file exists) |
-| `INFOJOBS_USER_AGENT` | recent Chrome on Linux | User-Agent of the HTTP transport; use the one of the browser the cookies came from |
+| `INFOJOBS_EMAIL`, `INFOJOBS_PASSWORD` | unset | Account to sign in with (environment only) |
+| `INFOJOBS_PROFILE` | unset | Selects `INFOJOBS_<PROFILE>_EMAIL` / `_PASSWORD` and its own cookie file |
+| `INFOJOBS_TRANSPORT` | `http` | `chrome` is the legacy transport that runs requests inside a signed-in Chrome tab (`INFOJOBS_CDP_PORT`, `INFOJOBS_CDP_LOCK`) |
+| `INFOJOBS_USER_AGENT` | recent Chrome on Linux | User-Agent of the HTTP transport; use the one of the browser a `reese84` token came from |
 | `INFOJOBS_READ_INTERVAL` | `0` | Minimum seconds between requests. Live selftest uses at least 10 |
 
 ## Examples
@@ -65,7 +58,7 @@ infojobs apply OFFER_CODE --cv profile --answers-file answers.json --form-file a
 infojobs cv-update --text-file cv.txt --form-file cv-form.json
 ```
 
-Keep saved forms under `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli/forms/`, raw outputs and PDFs private. They can contain candidate information. Chrome supplies the session. A lapsed session may use the site's authorization endpoint to renew it. Sign in through Chrome if the command reports `login_required`. If InfoJobs is rate limiting, use the cool-down shown by the command.
+Keep saved forms under `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli/forms/`, raw outputs and PDFs private. They can contain candidate information. A lapsed session is renewed by itself; `login_required` means the email and password are not set. If InfoJobs is rate limiting, use the cool-down shown by the command.
 
 ## Command help
 
@@ -79,7 +72,7 @@ Run `infojobs COMMAND --help` for paths, parameters and modes. The [endpoint cat
 ```text
 usage: infojobs [-h] [--json] [--soft-drift] COMMAND ...
 
-Read InfoJobs using an existing signed-in Chrome session (DevTools port INFOJOBS_CDP_PORT, default 9222).
+InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser).
 
 positional arguments:
   COMMAND       A task command below, or an endpoint command (infojobs api --help)
@@ -169,15 +162,15 @@ Companies and account:
 
 Setup:
   doctor [--live]
-      Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.
-  auth [--cookie-file FILE] [--from-chrome] {login,status,logout}
-      Import, check or drop the cookie file the HTTP transport uses (no Chrome needed afterwards).
+      Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check the signed-in session.
+  auth [--cookie-file FILE] {login,status,logout,wall}
+      Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file (it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.
   drift [--live]
       Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).
   selftest [--live]
       Exercise each task read and show its result. Offline uses recorded responses.
 Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.
-Use --live-form to read the current form through Chrome and save it locally. --dry-run is optional.
+Use --live-form to read the current form and save it locally. --dry-run is optional.
 Only apply --send and CV/profile --commit execute; all other writes are preview-only.
 Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).
 

@@ -3,7 +3,7 @@
 # requires-python = ">=3.11.5"
 # dependencies = ["websocket-client==1.9.0", "beautifulsoup4==4.15.0", "soupsieve>=4.0"]
 # ///
-"""Read InfoJobs using an existing signed-in Chrome session (DevTools port INFOJOBS_CDP_PORT, default 9222)."""
+"""InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
 import argparse
 import fcntl
@@ -52,16 +52,17 @@ EXITS = {
     0: ("ok", False, "Success or offline preview."),
     1: ("failed", False, "Local or parse failure. If it repeats, the site may have changed: run infojobs doctor --live."),
     2: ("usage", False, "Fix the arguments; see infojobs COMMAND --help."),
-    3: ("session", True, "Run infojobs doctor --live, sign in in that Chrome if needed, then retry."),
+    3: ("session", True, "Run infojobs doctor --live; if the sign-in fails check INFOJOBS_EMAIL and INFOJOBS_PASSWORD, then retry."),
     4: ("upstream", True, "InfoJobs failed or rejected the request. Retry a read later."),
-    5: ("blocked", False, "Stop. Clear the waiting room or challenge in Chrome and wait out the cool-down before any retry."),
+    5: ("blocked", False, "Stop. Wait out the cool-down (infojobs doctor shows it) before any retry; a waiting room or challenge needs a human."),
 }
 # Session failures whose fix is specific; doctor --live points here instead of at itself.
 SESSION_STEPS = {
     "chrome_unreachable": "Start Chrome with --remote-debugging-port=INFOJOBS_CDP_PORT, then retry.",
-    "login_required": "Sign in to https://www.infojobs.net/ in that Chrome, then retry.",
+    "login_required": "Sign in: set INFOJOBS_EMAIL and INFOJOBS_PASSWORD (INFOJOBS_<PROFILE>_... with INFOJOBS_PROFILE), then retry.",
+    "bad_credentials": "InfoJobs refused the email or password; fix them, then wait out the one-hour stop.",
 }
-FORM_STEP = "Supply --form-file or use --live-form to read and save the current form through Chrome."
+FORM_STEP = "Supply --form-file or use --live-form to read and save the current form."
 UNVERIFIED = "Check the account (infojobs applications, infojobs status, infojobs cv) before any retry. Never resend automatically."
 
 
@@ -78,10 +79,12 @@ def envelope(exit_code, data=None, failure=None):
         next_step = "Compare the named field with the current InfoJobs page and report the schema change."
     elif failure.get("http") == 429 or failure["code"] in {"retry_after", "rate_limited"}:
         next_step = "Wait for the InfoJobs cool-down. Check the remaining time with infojobs doctor, then retry a read."
-    elif failure["code"] in {"login_required", "auth_or_challenge"}:
-        next_step = "Sign in at https://www.infojobs.net/ in the configured Chrome profile, then retry the read."
+    elif failure["code"] == "bot_wall":
+        next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint: import one with infojobs auth wall --cookie-file FILE (cookies saved by a browser that opened infojobs.net with the same User-Agent), then retry."
+    elif failure["code"] == "auth_or_challenge":
+        next_step = "Sign in again with infojobs auth login (stored email and password), then retry the read."
     elif failure["code"] == "fetch_failed":
-        next_step = "Check the Chrome connection and InfoJobs availability, then retry the read."
+        next_step = "Check the connection and InfoJobs availability, then retry the read."
     if failure["code"] in {"saved_form_missing", "invalid_saved_form", "saved_form_cv_mismatch", "saved_form_offer_mismatch"}:
         next_step = FORM_STEP
     happened = transport.write_happened()
@@ -572,7 +575,7 @@ def endpoint(args, route):
 
 
 def doctor(args):
-    """Offline by default. --live reads Chrome's tab list, then checks the session as reads do: through the CLI's own tab, whether or not an InfoJobs tab is open."""
+    """Offline by default. --live checks the session with one CV-list read (signing in first if needed)."""
     def version(name):
         try:
             return metadata.version(name)
@@ -585,9 +588,11 @@ def doctor(args):
     data = {
         "python": sys.version.split()[0],
         "dependencies": {name: version(name) for name in ("websocket-client", "beautifulsoup4")},
-        "secrets": {"names": [], "note": "None used. Auth is the cookie file of `infojobs auth login` (HTTP transport) or the signed-in Chrome session on CDP."},
+        "secrets": {"names": [name for name in (f"INFOJOBS_{profile + '_' if profile else ''}{kind}" for profile in [transport.profile()] for kind in ("EMAIL", "PASSWORD"))
+                              if os.environ.get(name)],
+                    "note": "Sign-in is automatic with INFOJOBS_[<PROFILE>_]EMAIL and _PASSWORD from the environment; values are never printed."},
         "config": {"file": transport.CONFIG_FILE, "exists": os.path.isfile(transport.CONFIG_FILE), "INFOJOBS_CDP_PORT": transport.PORT},
-        "auth_source": "cookie-file" if transport.http_mode() else "chrome-session",
+        "auth_source": "password-login" if transport.http_mode() else "chrome-session",
         "exit_codes": {code: {"outcome": name, "meaning": step} for code, (name, _, step) in EXITS.items()},
         "commands": {"routes": sum("representation" in route for route in routes), "endpoint_inventory": "endpoints.json"},
         "state": {
@@ -626,11 +631,17 @@ def doctor(args):
 def auth(args):
     """Manage the cookie file the HTTP transport reads. Cookie values are never printed."""
     path = transport.jar_file()
-    if args.operation == "login":
-        if args.from_chrome == bool(args.cookie_file):
+    if args.operation == "wall":
+        if not args.cookie_file:
             raise Failure("login_needs_one_source", 2)
-        entries = transport.cookies_from_chrome() if args.from_chrome else json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
-        return {"cookies": transport.import_cookies(entries), "file": str(path)}
+        entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
+        return {"cookies": transport.import_wall(entries), "file": str(transport.wall_file())}
+    if args.operation == "login":
+        if not args.cookie_file:
+            transport.password_login()
+            return {"cookies": len(transport.cookie_entries(transport.load_jar())), "file": str(path), "source": "password"}
+        entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
+        return {"cookies": transport.import_cookies(entries), "file": str(path), "source": "import"}
     if args.operation == "logout":
         path.unlink(missing_ok=True)
         return {"file": str(path), "present": False}
@@ -638,7 +649,8 @@ def auth(args):
         names = sorted({e["name"] for e in json.loads(path.read_text())})
     except (OSError, ValueError, KeyError, TypeError):
         names = []
-    return {"file": str(path), "present": path.exists(), "cookie_names": names, "transport": "http" if transport.http_mode() else "chrome"}
+    return {"file": str(path), "present": path.exists(), "cookie_names": names, "wall_token": transport.wall_file().exists(),
+            "transport": "http" if transport.http_mode() else "chrome"}
 
 
 def drift(args):
@@ -712,7 +724,7 @@ HELP = {  # sharper task help for promoted endpoint commands
 }
 EPILOG_TAIL = (
     "Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.\n"
-    "Use --live-form to read the current form through Chrome and save it locally. --dry-run is optional.\n"
+    "Use --live-form to read the current form and save it locally. --dry-run is optional.\n"
     "Only apply --send and CV/profile --commit execute; all other writes are preview-only.\n"
     "Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).\n\n"
     "Advanced: `infojobs api --help` lists the {count} endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`."
@@ -748,7 +760,7 @@ def main():
     def form_arguments(sub):
         source = sub.add_mutually_exclusive_group()
         source.add_argument("--form-file", help="Preview offline from a saved form JSON file (default: last saved form)")
-        source.add_argument("--live-form", action="store_true", help="Read the current form through Chrome and save it locally (preview only)")
+        source.add_argument("--live-form", action="store_true", help="Read the current form and save it locally (preview only)")
 
     def search_arguments(sub):
         sub.add_argument("keyword", nargs="?", default="", help="Search words (default: none)")
@@ -760,12 +772,11 @@ def main():
                               "only matches offers the employer tagged (teleworking not null): untagged remote "
                               "offers never match, so sweep unfiltered and read teleworking and the title")
 
-    command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check Chrome and the signed-in session; it needs no open InfoJobs tab.", doctor).add_argument(
-        "--live", action="store_true", help="Check Chrome, the waiting room and the signed-in session with one CV-list read through the CLI's own tab (no InfoJobs tab needed)")
-    sub = command("auth", "Import, check or drop the cookie file the HTTP transport uses (no Chrome needed afterwards).", auth)
-    sub.add_argument("operation", choices=["login", "status", "logout"])
-    sub.add_argument("--cookie-file", metavar="FILE", help="login: JSON list of cookies (name, value, domain, path, secure, expires), or - for stdin")
-    sub.add_argument("--from-chrome", action="store_true", help="login: read the InfoJobs cookies once from the signed-in Chrome (INFOJOBS_CDP_PORT)")
+    command("doctor", "Offline diagnostic: versions, state, auth source, exit codes. Use doctor --live to check the signed-in session.", doctor).add_argument(
+        "--live", action="store_true", help="Check the waiting room and the signed-in session with one CV-list read")
+    sub = command("auth", "Sign in with the stored email and password (login), check or drop the cookie file the HTTP transport uses. wall keeps only the reese84 bot-wall token of a cookie file (it lapses within hours to days; shared by every profile). login --cookie-file imports cookies instead of signing in.", auth)
+    sub.add_argument("operation", choices=["login", "status", "logout", "wall"])
+    sub.add_argument("--cookie-file", metavar="FILE", help="login or wall: import a JSON list of cookies (name, value, domain, path, secure, expires), or - for stdin, instead of signing in")
     command("drift", "Check endpoints.json: fixtures offline; --live re-fetches the evidence bundles (public static JS).", drift).add_argument(
         "--live", action="store_true", help="Fetch each evidence bundle once and compare its hash and route literals")
     def run_selftest(args):
@@ -788,7 +799,7 @@ def main():
         return result
 
     command("selftest", "Exercise each task read and show its result. Offline uses recorded responses.", run_selftest).add_argument(
-        "--live", action="store_true", help="Run the task reads through Chrome; stop immediately on a block")
+        "--live", action="store_true", help="Run the task reads against InfoJobs; stop immediately on a block")
     search_arguments(command("search", "Search offers (JSON). Common filters: sinceDate=_24_HOURS|_7_DAYS|_15_DAYS, "
                              "sortBy=PUBLICATION_DATE|RELEVANCE, provinceIds=ID, teleworkingIds=IDS (ids from aggregation.* "
                              "of an unfiltered search). Quote multi-word search terms.", search))

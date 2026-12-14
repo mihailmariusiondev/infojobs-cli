@@ -26,8 +26,10 @@ def cli(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))  # never the real owner config
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))  # nor the real cookie file
-    monkeypatch.delenv("INFOJOBS_TRANSPORT", raising=False)
-    monkeypatch.delenv("INFOJOBS_BROWSER_CMD", raising=False)
+    monkeypatch.setenv("INFOJOBS_TRANSPORT", "chrome")  # the fake-Chrome tests below; the HTTP tests switch it in login()
+    monkeypatch.delenv("INFOJOBS_PROFILE", raising=False)
+    monkeypatch.delenv("INFOJOBS_EMAIL", raising=False)
+    monkeypatch.delenv("INFOJOBS_PASSWORD", raising=False)
     monkeypatch.syspath_prepend(str(ROOT))
     for name in ("transport", "pages"):
         sys.modules.pop(name, None)
@@ -916,6 +918,7 @@ COOKIES = [{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "p
 
 
 def login(cli, capsys, monkeypatch, tmp_path):
+    monkeypatch.setenv("INFOJOBS_TRANSPORT", "http")
     f = tmp_path / "cookies.json"; f.write_text(json.dumps(COOKIES))
     return run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))
 
@@ -943,13 +946,14 @@ def test_auth_login_keeps_only_infojobs_cookies_privately(cli, capsys, monkeypat
     code, env = run(cli, capsys, monkeypatch, "auth", "status")
     assert env["data"]["cookie_names"] == ["IJS"] and env["data"]["transport"] == "http" and "fake-ij" not in json.dumps(env)
     code, env = run(cli, capsys, monkeypatch, "auth", "logout")
-    assert not jar.exists() and cli.transport.http_mode() is False
+    assert not jar.exists()
 
 
 def test_auth_login_rejects_foreign_or_missing_source(cli, capsys, monkeypatch, tmp_path):
     f = tmp_path / "c.json"; f.write_text(json.dumps(COOKIES[1:]))
     assert run(cli, capsys, monkeypatch, "auth", "login", "--cookie-file", str(f))[0] == 2
-    assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 2
+    assert run(cli, capsys, monkeypatch, "auth", "wall")[0] == 2
+    assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 3  # no cookies and no INFOJOBS_EMAIL / INFOJOBS_PASSWORD
 
 
 def test_read_over_http_never_touches_chrome(cli, capsys, monkeypatch, tmp_path):
@@ -1011,14 +1015,100 @@ def test_http_lapsed_session_resumes_through_the_oauth_redirects(cli, capsys, mo
         "https://www.infojobs.net/candidate/dashboard.xhtml", "https://www.infojobs.net/webapp/curriculum"]
 
 
-def test_http_document_read_decodes_by_meta_and_writes_keep_chrome(cli, capsys, monkeypatch, tmp_path):
+def test_http_document_read_decodes_by_meta(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     page = '<html><head><meta charset="iso-8859-15"></head><body>\u20ac</body></html>'.encode("iso-8859-15")
-    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html; charset=windows-1252"}, page)})
-    with monkeypatch.context() as patch:
-        patch.setattr(cli.transport, "read_document", lambda *a: pytest.fail("Chrome navigated"))
-        assert cli.transport.document_request("/candidate/dashboard.xhtml")["body"].endswith("\u20ac</body></html>")
-    # a write is not routed over HTTP: it still needs the Chrome tab
-    monkeypatch.setattr(cli.transport, "http_fetch", lambda spec: pytest.fail("write sent over HTTP"))
-    cli.transport.fetch_once(cli.transport.CV_UPDATE, fields={"a": "b"})
-    assert cli.calls and len(seen) == 1
+    http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html; charset=windows-1252"}, page)})
+    monkeypatch.setattr(cli.transport, "read_document", lambda *a: pytest.fail("Chrome navigated"))
+    assert cli.transport.document_request("/candidate/dashboard.xhtml")["body"].endswith("\u20ac</body></html>")
+
+
+def test_http_write_is_posted_with_origin_and_never_touches_chrome(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/cv/cv-edit/text-cv-run.xhtml": (200, {"content-type": "text/html"}, "ok")})
+    monkeypatch.setattr(cli.transport, "current_page", lambda: pytest.fail("Chrome tab opened"))
+    assert cli.transport.fetch_once(cli.transport.CV_UPDATE, fields={"a": "b"}) == "ok"
+    method, url, headers, body, _ = seen[0]
+    assert method == "POST" and headers["Origin"] == "https://www.infojobs.net" and body == b"a=b" and cli.calls == []
+    assert cli.transport.WRITES == {cli.transport.CV_UPDATE: "landed"}
+
+
+def password_env(monkeypatch, profile=None):
+    prefix = "INFOJOBS_" + (profile + "_" if profile else "")
+    monkeypatch.setenv("INFOJOBS_TRANSPORT", "http")
+    if profile:
+        monkeypatch.setenv("INFOJOBS_PROFILE", profile)
+    monkeypatch.setenv(prefix + "EMAIL", "who@example.test"); monkeypatch.setenv(prefix + "PASSWORD", "pw-secret")
+
+
+def login_replies(post):
+    return {"https://www.infojobs.net/candidate/candidate-login": (200, {"content-type": "text/html"}, "<html></html>"),
+            "https://www.infojobs.net/webapp/1/iam-candidate/login": post}
+
+
+def test_password_login_posts_json_and_keeps_the_cookies_per_profile(cli, capsys, monkeypatch):
+    password_env(monkeypatch, "TEST_A")
+    def accept(jar):
+        jar.set_cookie(cli.transport.http.cookiejar.Cookie(0, "IJS", "fresh", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
+        return 200, {"content-type": "application/json"}, '{"redirectUrl":null}'
+    seen = http_calls(cli, monkeypatch, login_replies(accept))
+    code, env = run(cli, capsys, monkeypatch, "auth", "login")
+    assert code == 0 and env["data"]["source"] == "password" and "pw-secret" not in json.dumps(env)
+    method, url, headers, body, _ = seen[-1]
+    assert method == "POST" and json.loads(body) == {"username": "who@example.test", "usernameEncrypted": False, "password": "pw-secret",
+                                                     "rememberMe": True, "mfa": {"type": "code", "code": None}}
+    assert headers["Origin"] == "https://www.infojobs.net" and headers["Content-Type"].startswith("application/json")
+    jar = cli.transport.jar_file()
+    assert jar.name == "cookies-test_a.json" and "fresh" in jar.read_text() and oct(jar.stat().st_mode & 0o777) == "0o600"
+
+
+def test_read_without_cookies_signs_in_alone_and_retries(cli, capsys, monkeypatch):
+    password_env(monkeypatch)
+    state = {"in": False}
+    def accept(jar):
+        state["in"] = True
+        jar.set_cookie(cli.transport.http.cookiejar.Cookie(0, "IJS", "fresh", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
+        return 200, {"content-type": "application/json"}, '{"redirectUrl":null}'
+    seen = http_calls(cli, monkeypatch, {**login_replies(accept), "https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, "[]")})
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 0 and state["in"] and [c[0] for c in seen if "curriculum" in c[1]] == ["GET"] and seen[-1][4] == {"IJS": "fresh"}
+
+
+def test_wrong_password_stops_for_an_hour_and_does_not_retry(cli, capsys, monkeypatch):
+    password_env(monkeypatch)
+    seen = http_calls(cli, monkeypatch, login_replies((400, {"content-type": "application/json"}, '{"code":"BadCredentials"}')))
+    code, env = run(cli, capsys, monkeypatch, "auth", "login")
+    assert code == 5 and env["error"]["code"] == "bad_credentials"
+    code, env = run(cli, capsys, monkeypatch, "auth", "login")
+    assert code == 5 and env["error"]["code"] == "retry_after" and len(seen) == 2 and not cli.transport.jar_file().exists()
+
+
+def test_login_blocked_by_the_bot_wall_is_a_stop_not_a_retry(cli, capsys, monkeypatch):
+    password_env(monkeypatch)
+    http_calls(cli, monkeypatch, login_replies((405, {"content-type": "text/html"}, "<html><title>x</title></html>")))
+    code, env = run(cli, capsys, monkeypatch, "auth", "login")
+    assert code == 5 and env["error"]["code"] == "blocked"
+
+
+WALL_PAGE = "<!DOCTYPE html><html><head><title>InfoJobs</title></head><body>No podemos identificar tu navegador</body></html>"
+
+
+def test_auth_wall_keeps_only_the_reese84_token_and_every_read_carries_it(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    token = tmp_path / "t.json"
+    token.write_text(json.dumps({"cookies": [{"name": "reese84", "value": "tok", "domain": ".infojobs.net", "path": "/", "secure": True, "expires": -1},
+                                             {"name": "IJS", "value": "other-session", "domain": ".www.infojobs.net", "path": "/"}]}))
+    code, env = run(cli, capsys, monkeypatch, "auth", "wall", "--cookie-file", str(token))
+    assert code == 0 and env["data"]["cookies"] == 1 and "other-session" not in cli.transport.wall_file().read_text()
+    assert run(cli, capsys, monkeypatch, "auth", "status")[1]["data"]["wall_token"] is True
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, "[]")})
+    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 0 and seen[0][4] == {"IJS": "fake-ij", "reese84": "tok"}
+
+
+def test_bot_wall_page_is_a_stop_with_the_token_step(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": (200, {"content-type": "text/html"}, WALL_PAGE)})
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert code == 5 and env["error"]["code"] == "bot_wall" and "auth wall" in env["error"]["next_step"]
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert env["error"]["code"] == "retry_after" and len(seen) == 1
