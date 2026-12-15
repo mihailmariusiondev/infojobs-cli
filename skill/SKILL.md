@@ -1,6 +1,6 @@
 ---
 name: infojobs-cli
-description: Use the InfoJobs candidate CLI to search offers, read application or CV data, and preview form changes.
+description: "Use for any InfoJobs task: search offers, read screening questions, apply, list applications and their status, edit the CV (oferta, candidatura, currículum). The infojobs CLI does it with no browser, so never open infojobs.net in Chrome for these."
 ---
 
 # InfoJobs CLI
@@ -24,3 +24,10 @@ Read screening questions before preparing an application. Use the actual field I
 Use `--form-file PATH` for a local preview or `--live-form` to read and save a form for later previews. Let the user review the exact preview and explicitly approve the write before using `apply --send` or `--commit` with `cv-update` or `profile-update`. All other write commands only preview. If a result says a write may have happened, read back the current state before retrying.
 
 Read the JSON envelope's `ok`, `outcome`, `exit_code`, and `error.next_step`. Use `infojobs selftest` for an offline check.
+
+## Traps
+
+- Pipes: `set -o pipefail` first, or the exit code you see is the pipe's, not the CLI's. Never `| head -c N` on JSON (it cuts the envelope mid-object): use `--json | jq '...'` or the limit flag (`--page N`; there is no `--limit`).
+- Exit codes: 0 ok or preview, 1 local failure, 2 usage (fix the arguments), 3 not logged in or session expired, 4 upstream failed or response drift (`write_unverified`: a write may have landed, read it back, never resend), 5 blocked or cool-down (stop and report, never loop). Read `ok`, `outcome`, `exit_code` and the `next_step` hint of the JSON envelope, not the message text.
+- Filters are KEY=VALUE pairs, not flags: `infojobs search angular --filter sinceDate=_7_DAYS --page 1`. `infojobs offer-data OFFER_CODE` reads an offer as JSON, `infojobs offer OFFER_URL` as HTML.
+- Writes use their own word, not `--confirm`: `infojobs apply OFFER_CODE --cv profile --dry-run` previews (`--cv profile|attachment` is required), `--send` sends (only an approved text); `cv-update` and `profile-update` take `--dry-run` or `--commit`. `--parsed` turns `applications`, `status` and `alerts` into JSON.
