@@ -82,6 +82,8 @@ def envelope(exit_code, data=None, failure=None):
         next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint, and the owner Chrome holds no newer one: open infojobs.net once in the owner Chrome, then retry."
     elif failure["code"] == "auth_or_challenge":
         next_step = "Sign in again with infojobs auth login (stored email and password), then retry the read."
+    elif failure["code"] == "no_job_preferences":
+        retryable, next_step = False, "The account has no saved job preferences (InfoJobs answers job-preferences-not-found): save them on the site, or use `infojobs search`."
     elif failure["code"] == "fetch_failed":
         next_step = "Check the connection and InfoJobs availability, then retry the read."
     if failure["code"] in {"saved_form_missing", "invalid_saved_form", "saved_form_cv_mismatch", "saved_form_offer_mismatch"}:
@@ -572,7 +574,13 @@ def endpoint(args, route):
             output.write(data)
         return {"file": args.out, "bytes": len(data)}
     elif kind == "json":
-        return get_json(path, empty="no_cv_attachment" if route["command"] == "cv-attachment" else None, origin=origin)
+        empty = {"cv-attachment": "no_cv_attachment", "job-preferences": "no_job_preferences"}.get(route["command"])  # an account without that data answers an empty body
+        try:
+            return get_json(path, empty=empty, origin=origin)
+        except Failure as exc:
+            if route["command"] == "search-by-job-preferences" and exc.http == 404:  # the site's own job-preferences-not-found answer
+                raise Failure("no_job_preferences", 4, http=404) from None
+            raise
     else:
         html = request(path, origin=origin)
     return pages.alerts(html) if route["command"] == "alerts" and args.parsed else html

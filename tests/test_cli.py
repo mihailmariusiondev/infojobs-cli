@@ -926,6 +926,18 @@ def test_http_gateway_read_carries_bearer_and_origin(cli, capsys, monkeypatch, t
     assert gateway[2]["X-Adevinta-Bearer"] == token and gateway[2]["Origin"] == "https://www.infojobs.net" and gateway[2]["X-Schibsted-Tenant"] == "infojobs"
 
 
+def test_account_without_job_preferences_says_so_instead_of_http_error(cli, capsys, monkeypatch, tmp_path):
+    """A fresh test account got http_error 404 (retryable) from search-by-job-preferences; the site answered job-preferences-not-found."""
+    login(cli, capsys, monkeypatch, tmp_path)
+    json_type = {"content-type": "application/json"}
+    http_calls(cli, monkeypatch, {
+        "https://www.infojobs.net/webapp/candidate/offer-search/1/search-by-job-preferences": (404, json_type, '{"code":"job-preferences-not-found"}'),
+        "https://www.infojobs.net/webapp/2/candidate/offer-search/job-preferences": (204, {}, "")})
+    for command in ("search-by-job-preferences", "job-preferences"):
+        code, env = run(cli, capsys, monkeypatch, command)
+        assert code == 4 and env["error"]["code"] == "no_job_preferences" and env["error"]["retryable"] is False, command
+
+
 def test_account_without_cv_attachment_says_so_instead_of_drift(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     token = ".".join(["e30", "eyJleHAiOjk5OTk5OTk5OTl9", "sig"])

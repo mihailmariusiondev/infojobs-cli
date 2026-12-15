@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `search-by-job-preferences` and `job-preferences` on an account without saved job preferences end in `no_job_preferences` (exit 4, not retryable) instead of `http_error` 404 and a drift report; the site answers `job-preferences-not-found`.
 - Session code (Chrome-profile cookies and User-Agent, curl_cffi fingerprint, the one-time renewal on a refused token, pacing, cool-down, atomic cookie file) now comes from the shared `cli-session` library. The `rate` state file is JSON (until, reason, last); an older bare timestamp still reads as a cool-down. A stop without `Retry-After` now cools down for an hour instead of a minute; consecutive requests wait at least `INFOJOBS_READ_INTERVAL` (one to three seconds by default) after the previous response.
 - The bot-wall token is read by itself from the owner Chrome profile's files (missing, lapsed or refused; one repeat), requests use that Chrome's User-Agent and a curl_cffi Chrome TLS fingerprint; `auth wall` without a file does the copy on demand.
 - Browser-free sign-in: `infojobs auth login` (and any command without a session) posts the email and password from `INFOJOBS_EMAIL` / `INFOJOBS_PASSWORD` (`INFOJOBS_PROFILE` for other accounts). Writes (`apply --send`, consent, CV and profile `--commit`) now go over HTTP; The Chrome transport (CDP tabs, `INFOJOBS_TRANSPORT`, `INFOJOBS_CDP_*`, the websocket dependency) was deleted. New `auth wall` imports the `reese84` bot-wall token; a wall page ends in `bot_wall`. `auth login --from-chrome` was removed.
