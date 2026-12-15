@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@7f672d1aabef95627cdc16aac9e3f71e8c89bfa7"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@648fbcbd7c0f90996d227f38a3bb8a5031e7fde8"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -22,6 +22,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # pages.py and transport.py sit next to this file (repo root or installed package)
 import pages  # noqa: E402
+from cli_session.cli import hint  # noqa: E402
 import read_schema  # noqa: E402
 import selftest  # noqa: E402
 import transport  # noqa: E402
@@ -105,13 +106,19 @@ def envelope(exit_code, data=None, failure=None):
     return out
 
 
+PARSING = {}  # the root parser and the arguments being parsed: a usage error's next_step quotes them with the typo fixed
+
+
 class Parser(argparse.ArgumentParser):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, allow_abbrev=False, **kwargs)  # `--sen` must never parse as --send
 
     def error(self, message):
+        step = hint(PARSING["parser"], PARSING["argv"], message) if PARSING else None
         message = re.sub(r" \(choose from .*\)$", "", message, flags=re.S) + "; run `infojobs --help` or `infojobs COMMAND --help`"  # argparse lists every route
-        print(json.dumps(envelope(2, failure={"code": "usage", "message": message}), indent=2))
+        out = envelope(2, failure={"code": "usage", "message": message})
+        out["error"]["next_step"] = step or out["error"]["next_step"]
+        print(json.dumps(out, indent=2))
         raise SystemExit(2)
 
 
@@ -980,6 +987,7 @@ def main():
             print("usage: infojobs api COMMAND [ARGS] (same as infojobs COMMAND)\n\nEndpoint commands, one per recorded "
                   "InfoJobs route; each has --help:\n" + "\n".join("  " + n.ljust(width) + commands_help[n] for n in advanced))
             return 0
+    PARSING.update(parser=parser, argv=argv)
     args = parser.parse_args(argv)
     if (getattr(args, "send", False) or getattr(args, "commit", False)) and (args.form_file or args.live_form):
         parser.error("--form-file and --live-form are preview-only options")

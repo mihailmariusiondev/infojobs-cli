@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A mistyped command or flag is a usage envelope (exit 2) that names the bad word and puts the corrected full command in `next_step` (`Did you mean \`infojobs doctor --live\`?`), else the `--help` to run. `cli-session` pin bumped for its `hint()`.
+
 - `--confirm` on the endpoint commands that change something: cover letters (add, update, delete), CV experiences (add, update, delete, complete), the three privacy forms, `rename-alert` and `delete-last-search`. One request, never repeated; gateway writes take the CSRF token from `/api/session/validate` first (the 412 they answer without it was seen live). `--confirm` also aliases `apply --send` and `cv-update`/`profile-update --commit`. Credentials, account closure and sign-out stay preview-only. New `docs/COVERAGE.md`. Proven on a test account: CV experience add, update and delete; the cover-letter and privacy writes are untried live (the bot wall stopped the session).
 
 - `search-by-job-preferences` and `job-preferences` on an account without saved job preferences end in `no_job_preferences` (exit 4, not retryable) instead of `http_error` 404 and a drift report; the site answers `job-preferences-not-found`.

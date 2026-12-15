@@ -284,6 +284,16 @@ def test_usage_error_envelope(cli, capsys, monkeypatch):
     assert set(env["error"]) >= {"code", "message", "retryable", "write_happened", "next_step"}
 
 
+@pytest.mark.parametrize("argv, word, fix", [
+    (["doctr"], "doctr", "Did you mean `infojobs doctor`?"),
+    (["doctor", "--liev"], "--liev", "Did you mean `infojobs doctor --live`?"),
+    (["doctor", "--zzz"], "--zzz", "Run `infojobs doctor --help`."),
+])
+def test_usage_errors_name_the_fix(cli, capsys, monkeypatch, argv, word, fix):
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    assert code == 2 and word in env["error"]["message"] and env["error"]["next_step"] == fix and cli.calls == []
+
+
 @pytest.mark.parametrize("argv", [["apply", "123", "--cv", "profile", "--sen"], ["cv-update", "--text-file", "x", "--com"],
                                   ["profile-update", "--fields-file", "x", "--conf"]])
 def test_abbreviated_flags_rejected(cli, capsys, monkeypatch, argv):
