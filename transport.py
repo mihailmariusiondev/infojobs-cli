@@ -15,6 +15,7 @@ from uuid import uuid4
 from cli_session import (
     Blocked, CoolingDown, LoggedOut, Pacer, Session, entries_from_jar, jar_from_entries, read_jar, renew_from_chrome, user_agent,
 )
+from cli_session.pacing import read_state, write_state
 from cli_session import save_jar as write_jar
 
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "infojobs-cli/config")
@@ -160,9 +161,31 @@ def state_dir():
     return path
 
 
+class WallPacer(Pacer):
+    """A bot-wall stop ends by itself when the owner Chrome holds a reese84 token the saved one lacks (it was opened after the stop).
+    The same token again never lifts it, so one refused request is still the most a stop costs."""
+
+    @contextmanager
+    def turn(self):
+        with self.locked() as f:  # renewing rewrites wall.json: never alongside another process
+            state = read_state(f)
+            if state["reason"] == "bot_wall" and state["until"] > time.time() and refresh_wall():
+                write_state(f, {**state, "until": 0.0})
+        with super().turn() as cool:
+            yield cool
+
+
 def pacer():
-    """Pacing clock and cool-down in one file under flock (cli_session): one command at a time, at least READ_INTERVAL apart."""
-    return Pacer(state_dir() / "rate", (max(1, MIN_READ_INTERVAL), max(3, MIN_READ_INTERVAL)))
+    """Pacing clock and cool-down in one file under flock (cli_session): one command at a time, at least READ_INTERVAL apart.
+    Each INFOJOBS_PROFILE has its own file: a test account's stop (wrong password, its own refused session) must not stop the real one.
+    shortcut: Imperva's IP-level blocks are not provable without provoking one, so a real block from one profile costs the other profile one refused request, not an hour."""
+    name = "rate-" + profile().lower() if profile() else "rate"
+    return WallPacer(state_dir() / name, (max(1, MIN_READ_INTERVAL), max(3, MIN_READ_INTERVAL)))
+
+
+def cooling(stop):
+    """The Failure for a running cool-down: a bot-wall one keeps its own code (and next step), whatever else is `retry_after`."""
+    return Failure("bot_wall" if stop.reason == "bot_wall" else "retry_after", 5)
 
 
 @contextmanager
@@ -171,8 +194,8 @@ def paced():
     try:
         with pacer().turn() as cool:
             yield cool
-    except CoolingDown:
-        raise Failure("retry_after", 5) from None
+    except CoolingDown as stop:
+        raise cooling(stop) from None
 
 
 def site():
@@ -220,7 +243,7 @@ def stopped(stop, write_path=None):
     """The Failure for a cli_session stop. A bot wall Chrome could not renew starts the cool-down here."""
     if isinstance(stop, CoolingDown):
         WRITES.pop(write_path, None)  # nothing was sent
-        return Failure("retry_after", 5)
+        return cooling(stop)
     if write_path:
         WRITES[write_path] = "rejected"
     if isinstance(stop, LoggedOut):

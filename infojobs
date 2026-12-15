@@ -80,7 +80,7 @@ def envelope(exit_code, data=None, failure=None):
     elif failure.get("http") == 429 or failure["code"] in {"retry_after", "rate_limited"}:
         next_step = "Wait for the InfoJobs cool-down. Check the remaining time with infojobs doctor, then retry a read."
     elif failure["code"] == "bot_wall":
-        next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint, and the owner Chrome holds no newer one: open infojobs.net once in the owner Chrome, then retry."
+        next_step = "InfoJobs' bot wall wants a valid reese84 token, which only its browser script can mint, and the owner Chrome holds no newer one: open infojobs.net once in the owner Chrome, wait half a minute for it to save its cookies, then retry once (a newer token lifts this stop by itself)."
     elif failure["code"] == "auth_or_challenge":
         next_step = "Sign in again with infojobs auth login (stored email and password), then retry the read."
     elif failure["code"] == "no_job_preferences":

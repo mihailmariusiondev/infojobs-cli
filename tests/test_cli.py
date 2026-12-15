@@ -1096,7 +1096,27 @@ def test_bot_wall_page_is_a_stop_with_the_token_step(cli, capsys, monkeypatch, t
     code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
     assert code == 5 and env["error"]["code"] == "bot_wall" and "open infojobs.net once in the owner Chrome" in env["error"]["next_step"]
     code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
-    assert env["error"]["code"] == "retry_after" and len(seen) == 1
+    assert env["error"]["code"] == "bot_wall" and len(seen) == 1  # still the wall, not a generic «wait»; Chrome holds no newer token
+
+
+def test_a_bot_wall_stop_ends_when_the_owner_chrome_gets_a_newer_token(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    cli.transport.save_jar(chrome_token("old"), cli.transport.wall_file())
+    monkeypatch.setattr(cli_session.jar, "chrome_cookies", lambda *a, **k: chrome_token("old"))
+    pages = iter([WALL_PAGE, "<html><title>InfoJobs</title><body>ok</body></html>"])
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/candidate/dashboard.xhtml": lambda jar: (200, {"content-type": "text/html"}, next(pages))})
+    assert run(cli, capsys, monkeypatch, "candidate-dashboard")[0] == 5 and run(cli, capsys, monkeypatch, "candidate-dashboard")[0] == 5 and len(seen) == 1
+    monkeypatch.setattr(cli_session.jar, "chrome_cookies", lambda *a, **k: chrome_token("opened-after"))  # the owner opened infojobs.net
+    code, env = run(cli, capsys, monkeypatch, "candidate-dashboard")
+    assert code == 0 and [c[4]["reese84"] for c in seen] == ["old", "opened-after"]
+
+
+def test_a_test_profiles_stop_does_not_stop_the_default_account(cli, capsys, monkeypatch, tmp_path):
+    monkeypatch.setenv("INFOJOBS_PROFILE", "TEST_A")
+    cli.transport.pacer().halt("bad_credentials")
+    assert cli.transport.pacer().path.name == "rate-test_a" and cli.transport.pacer().state()["until"] > 0
+    monkeypatch.delenv("INFOJOBS_PROFILE")
+    assert cli.transport.pacer().path.name == "rate" and cli.transport.pacer().state()["until"] == 0
 
 
 def test_a_missing_wall_token_is_copied_from_the_owner_chrome_before_the_first_read(cli, capsys, monkeypatch, tmp_path):

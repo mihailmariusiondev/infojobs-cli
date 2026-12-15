@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A bot-wall stop (`bot_wall`, one hour) now ends by itself as soon as the owner Chrome profile holds a `reese84` token the saved one lacks, so opening infojobs.net in Chrome after a stop lets the very next command through; the same token again still stops with no repeat. A command that meets a running bot-wall stop answers `bot_wall` with its next step, not a generic `retry_after`.
+- The pacing and cool-down file is per `INFOJOBS_PROFILE` (`rate`, `rate-test_a`): a test account's wrong password or refused session no longer stops the real account for an hour.
+
 - A mistyped command or flag is a usage envelope (exit 2) that names the bad word and puts the corrected full command in `next_step` (`Did you mean \`infojobs doctor --live\`?`), else the `--help` to run. `cli-session` pin bumped for its `hint()`.
 
 - `--confirm` on the endpoint commands that change something: cover letters (add, update, delete), CV experiences (add, update, delete, complete), the three privacy forms, `rename-alert` and `delete-last-search`. One request, never repeated; gateway writes take the CSRF token from `/api/session/validate` first (the 412 they answer without it was seen live). `--confirm` also aliases `apply --send` and `cv-update`/`profile-update --commit`. Credentials, account closure and sign-out stay preview-only. New `docs/COVERAGE.md`. Proven on a test account: CV experience add, update and delete; the cover-letter and privacy writes are untried live (the bot wall stopped the session).
