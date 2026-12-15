@@ -58,7 +58,13 @@ PROVINCE_LOOKUP = "/candidate/create-profile/get-province-from-postal-code.xhtml
 BLOCK_COMPANY_LOOKUP = "/candidate/settings/settings-privacy/search-block-companies.xhtml"
 LEGACY_SEARCH = "/jobsearch/search-results/list.xhtml"
 LEGACY_ENCODING = "iso-8859-15"
-WRITE_PATHS = {CV_UPDATE, PROFILE_UPDATE, APPLY_POST, CONSENT_ACCEPT}
+# The `--confirm` writes of the endpoint commands (the privacy forms, an alert's name, the last-searches list) and the JSON ones (cover letters, CV experiences).
+FORM_WRITES = {"/candidate/settings/settings-privacy/update-advertising.xhtml", "/candidate/settings/settings-privacy/update-personalized-ads.xhtml",
+               "/candidate/settings/settings-privacy/update-companies.xhtml", "/candidate/savedSearches/edit_saved_searches_name.xhtml",
+               "/jobsearch/last-offer-search/delete-last-offer-search.xhtml"}
+JSON_WRITES = ((re.compile(r"/2/cover-letter(?:/[\w-]+)?"), WEB_GATEWAY),
+               (re.compile(r"/webapp/curriculum/[\w-]+/experiences(?:/[\w-]+)?"), ORIGIN))
+WRITE_PATHS = {CV_UPDATE, PROFILE_UPDATE, APPLY_POST, CONSENT_ACCEPT} | FORM_WRITES
 # Write stage -> sent | landed | rejected, so a later failure never hides an earlier landed write.
 WRITES = {}
 # Set by preview paths: no token refresh while previewing.
@@ -540,7 +546,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
         or path.startswith("//") or "\\" in path
         or (fields is not None and (origin != ORIGIN or path not in {
             CV_UPDATE, PROFILE_UPDATE, APPLY_POST, PROVINCE_LOOKUP, BLOCK_COMPANY_LOOKUP, CONSENT_ACCEPT,
-        }))
+        } | FORM_WRITES))
         or (referrer is not None and (
             path.split("?")[0] not in {APPLY_POST, CONSENT_CHECK, CONSENT_ACCEPT}
             or not referrer.startswith(APPLY_FORM + "?")))
@@ -581,3 +587,57 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
     if not 200 <= status < 300:
         raise Failure("http_error", 4, http=status)
     return reply.body if binary else decode_body(reply.body, reply.headers.get("content-type", ""))
+
+
+def write_json(method, path, *, origin, body=None):
+    """One JSON write of a `--confirm` command (cover letters, CV experiences): only the routes in JSON_WRITES, once, never repeated."""
+    if method not in ("POST", "PUT", "DELETE") or not any(origin == host and rx.fullmatch(path) for rx, host in JSON_WRITES):
+        raise Failure("unsupported_request", 2)
+    token = csrf = None
+    if origin != ORIGIN:
+        token = _access_token[0] if _access_token and _access_token[1] > time.time() + 30 else refresh_access_token()
+        csrf = gateway_csrf(origin, token)
+    return resuming(lambda: json_once(method, path, origin, body, token, csrf))
+
+
+def gateway_headers(origin, bearer):
+    return {**browser_headers(None, api=True), "Origin": ORIGIN, "X-Adevinta-Channel": "web", "X-Schibsted-Tenant": "infojobs", "portalId": "0", "X-Adevinta-Bearer": bearer}
+
+
+def gateway_csrf(origin, bearer):
+    """The gateway refuses a POST, PUT or DELETE (412) without X-Adevinta-Csrf-Token; the web client takes it from the answer to a GET of /api/session/validate marked csrf_renew."""
+    try:
+        reply = site().request("GET", origin + "/api/session/validate", {**gateway_headers(origin, bearer), "csrf_renew": "true"}, None, idempotent=True)
+    except (Blocked, LoggedOut) as stop:
+        raise stopped(stop) from None
+    except OSError:
+        raise Failure("fetch_failed", 3) from None
+    token = reply.headers.get("x-adevinta-csrf-token")
+    if not token:
+        raise Failure("csrf_missing", 4, http=reply.status)
+    return token
+
+
+def json_once(method, path, origin, body, bearer, csrf=None):
+    api = origin != ORIGIN
+    headers = {**(gateway_headers(origin, bearer) if api else browser_headers(None, api=False)), "Origin": ORIGIN, **({"X-Adevinta-Csrf-Token": csrf} if csrf else {})}
+    data = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body, ensure_ascii=False).encode()
+    WRITES[path] = "sent"
+    try:
+        reply = site().request(method, origin + path, headers, data, idempotent=False)
+    except (Blocked, LoggedOut) as stop:
+        raise stopped(stop, path) from None
+    except OSError:
+        raise Failure("write_unverified", 4) from None  # the bytes may have left (timeout, cut)
+    status = reply.status
+    if 300 <= status < 400 or status >= 500 or status == 408:
+        raise Failure("write_unverified", 4, http=status)
+    WRITES[path] = "landed" if 200 <= status < 300 else "rejected"
+    if status == 401:
+        raise unauthenticated(origin, True)
+    if not 200 <= status < 300:
+        raise Failure("http_error", 4, http=status, data={"upstream_body": decode_body(reply.body, reply.headers.get("content-type", ""))[:600]})  # the site's own reason for a 4xx
+    return decode_body(reply.body, reply.headers.get("content-type", ""))

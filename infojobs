@@ -516,6 +516,52 @@ def profile_update(args):
     return update(args, "personal-data", PROFILE_UPDATE, pages.personal_form, changes, multipart=True)
 
 
+# Endpoint commands that `--confirm` sends. Never: credentials (change-email, change-password), account closure, sign-out, AI search (a model call),
+# create-alert (no recorded request), the GET deletes (their `dgv` token comes from a page the CLI does not parse).
+CONFIRMABLE = {"add-cover-letter", "update-cover-letter", "delete-cover-letter", "add-cv-experience", "update-cv-experience", "delete-cv-experience",
+               "complete-cv-experiences", "update-advertising", "update-personalized-ads", "update-companies-visibility", "rename-alert", "delete-last-search"}
+XSRF_PAGE = {"update-advertising": "/candidate/settings/settings-privacy/advertising-users.xhtml",
+             "update-personalized-ads": "/candidate/settings/settings-privacy/settings-personalized-ads.xhtml",
+             "update-companies-visibility": "/candidate/settings/settings-privacy/watching-companies.xhtml"}
+
+
+def xsrf_token(page):
+    """The hidden `xsrfa` of a settings page: the legacy forms refuse a POST without it."""
+    html = request(page)
+    match = re.search(r'<input[^>]*name="xsrfa"[^>]*value="([^"]*)"', html) or re.search(r'<input[^>]*value="([^"]*)"[^>]*name="xsrfa"', html)
+    if not match:
+        raise Failure("xsrf_missing", 4)
+    return match[1]
+
+
+def send_route(route, path, origin, fields):
+    """`--confirm`: the one write of an endpoint command, never repeated; the answer is returned and `next_step` names the read that shows the result."""
+    command, method = route["command"], route["method"]
+    if command not in CONFIRMABLE:
+        raise Failure("confirm_not_supported", 2, data={"command": command})
+    if urlsplit(path).path in transport.FORM_WRITES:
+        fields = dict(fields or {})
+        if "xsrfa" in route["fields"] and "xsrfa" not in fields:
+            fields["xsrfa"] = xsrf_token(XSRF_PAGE[command])
+        body = request(path, fields={k: legacy_text(v) for k, v in fields.items()})
+    else:
+        body = transport.write_json(method, path, origin=origin, body=fields if route.get("body_encoding") == "json" else None)
+    try:
+        answer = json.loads(body) if body.strip() else None
+    except ValueError:
+        answer = None
+    transport.WRITES[path] = "landed"
+    return {"dry_run": False, "sent": True, "method": method, "url": origin + path, "response": answer,
+            "next_step": READ_BACK.get(command, "read the page again")}
+
+
+READ_BACK = {"add-cover-letter": "infojobs cover-letters", "update-cover-letter": "infojobs cover-letters", "delete-cover-letter": "infojobs cover-letters",
+             "add-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "update-cv-experience": "infojobs cv-experiences CURRICULUM_ID",
+             "delete-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "complete-cv-experiences": "infojobs cv-experiences CURRICULUM_ID",
+             "update-advertising": "infojobs advertising-users", "update-personalized-ads": "infojobs settings-personalized-ads",
+             "update-companies-visibility": "infojobs watching-companies", "rename-alert": "infojobs alerts --parsed", "delete-last-search": "infojobs recent-searches"}
+
+
 def endpoint(args, route):
     path = route["path"]
     for name in re.findall(r"\{([A-Za-z]+)\}", path):
@@ -537,6 +583,8 @@ def endpoint(args, route):
     if kind == "request_preview":
         method = route["method"]
         if method in {"GET", "DELETE"} or not route["fields"]:
+            if getattr(args, "confirm", False):
+                return send_route(route, path, origin, None)
             return {"dry_run": True, "method": method, "url": origin + path}
         try:
             fields = args.fields if getattr(args, "fields", None) is not None else json.loads(read_file(args.fields_file))
@@ -546,6 +594,8 @@ def endpoint(args, route):
         if (not isinstance(fields, dict) or not fields.keys() <= set(route["fields"])
                 or (not json_body and any(not isinstance(value, str) for value in fields.values()))):
             raise Failure("invalid_form_fields", 2)
+        if getattr(args, "confirm", False):
+            return send_route(route, path, origin, fields)
         if json_body:
             return {"dry_run": True, "method": method, "url": origin + path,
                     "content_type": "application/json", "body": fields}
@@ -724,7 +774,7 @@ HELP = {  # sharper task help for promoted endpoint commands
 EPILOG_TAIL = (
     "Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.\n"
     "Use --live-form to read the current form and save it locally. --dry-run is optional.\n"
-    "Only apply --send and CV/profile --commit execute; all other writes are preview-only.\n"
+    "Only apply --send, CV/profile --commit and the endpoint commands that take --confirm execute (docs/COVERAGE.md); the rest are preview-only.\n"
     "Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).\n\n"
     "Advanced: `infojobs api --help` lists the {count} endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`."
 )
@@ -826,6 +876,7 @@ def main():
         mode = sub.add_mutually_exclusive_group()
         mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
         mode.add_argument("--commit", action="store_true", help="Post the change once after the user approves it")
+        mode.add_argument("--confirm", dest="commit", action="store_true", help=argparse.SUPPRESS)  # the family's write flag
     for name, description, action in (
         ("questions", "Read the offer's screening questions (--parsed: JSON with field ids and options).", questions),
         ("apply", "Preview an application (default) or, with --send, send one the user approved. --answers-file: JSON "
@@ -844,6 +895,7 @@ def main():
             mode = sub.add_mutually_exclusive_group()
             mode.add_argument("--dry-run", action="store_true", help="Preview only (default)")
             mode.add_argument("--send", action="store_true", help="Submit after the user approves the full texts")
+            mode.add_argument("--confirm", dest="send", action="store_true", help=argparse.SUPPRESS)  # the family's write flag
             sub.add_argument("--answers-file", help="JSON object of field names to option IDs or text. Required with --send")
             sub.add_argument("--cover-letter-file", help="UTF-8 text for a new cover letter")
             sub.add_argument("--cv", choices=["profile", "attachment"], required=True, help="Send the portal CV (profile) or the stored attachment")
@@ -869,6 +921,8 @@ def main():
         if route["representation"] == "request_preview" and route["method"] in {"POST", "PUT"} and route["fields"]:
             sub.add_argument("--fields-file", required=True,
                              help="JSON object with native form fields: " + ", ".join(route["fields"]))
+        if route["command"] in CONFIRMABLE:
+            sub.add_argument("--confirm", action="store_true", help="Send the request once instead of previewing it (not retried; next_step names the read that shows the result)")
 
     def alias(args, name):
         route, _, positionals = ALIASES[name]

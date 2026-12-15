@@ -1142,3 +1142,56 @@ def test_wall_token_wins_over_a_stale_copy_in_the_jar(cli, tmp_path, monkeypatch
     (tmp_path / "cookies.json").write_text(json.dumps([old]))
     (tmp_path / "wall.json").write_text(json.dumps([new]))
     assert [c.value for c in transport.load_jar() if c.name == "reese84"] == ["fresh"]
+
+
+def gateway_world(cli, monkeypatch, seen):
+    """A fake gateway: the bearer token, a CSRF token from /api/session/validate, and 412 for any write that does not carry it."""
+    import base64
+    claims = base64.urlsafe_b64encode(json.dumps({"exp": 4102444800}).encode()).decode().rstrip("=")
+
+    def send(jar, method, url, headers, body=None, **_):
+        seen.append((method, url.split(".net")[-1], headers.get("X-Adevinta-Csrf-Token"), body))
+        if url.endswith("/ms-authentication/user"):
+            return 200, {}, json.dumps({"token": f"a.{claims}.c"}).encode()
+        if url.endswith("/api/session/validate"):
+            return 401, {"x-adevinta-csrf-token": "csrf-1"}, b""
+        if method == "GET" and "/webapp/curriculum" in url:
+            return 200, {}, json.dumps({"experiences": {"entries": [{"company": "Synthetic Co"}]}}).encode()
+        if headers.get("X-Adevinta-Csrf-Token") != "csrf-1" and "web.gw" in url:
+            return 412, {}, b""
+        return 200, {}, json.dumps({"id": "cccccccccccccccccccccccccccccc", "name": "n", "text": "t"}).encode()
+
+    monkeypatch.setattr(__import__("cli_session").session, "send", send)
+
+
+def test_confirm_sends_a_cover_letter_with_the_csrf_token_once_and_previews_without_it(cli, capsys, monkeypatch, tmp_path):
+    seen = []
+    gateway_world(cli, monkeypatch, seen)
+    (tmp_path / "f.json").write_text('{"name": "n", "text": "t"}')
+    argv = ["add-cover-letter", "--fields-file", str(tmp_path / "f.json")]
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    assert code == 0 and env["data"]["dry_run"] is True and seen == []
+    code, env = run(cli, capsys, monkeypatch, *argv, "--confirm")
+    assert code == 0 and env["data"]["sent"] is True and env["data"]["response"]["name"] == "n"
+    assert [(m, u, c) for m, u, c, _ in seen if m == "POST" and "cover-letter" in u] == [("POST", "/2/cover-letter", "csrf-1")]  # one POST, with the token
+    assert json.loads(next(b for m, u, c, b in seen if m == "POST" and "cover-letter" in u)) == {"name": "n", "text": "t"}
+
+
+def test_confirm_refuses_commands_it_never_sends_and_a_412_is_reported_not_repeated(cli, capsys, monkeypatch, tmp_path):
+    seen = []
+    gateway_world(cli, monkeypatch, seen)
+    for never in ("change-password", "change-email", "update-account-closure-options", "sign-out", "hide-application"):
+        code, env = run(cli, capsys, monkeypatch, never, "--confirm")
+        assert code == 2 and env["outcome"] == "usage", never
+    assert seen == []
+    monkeypatch.setattr(cli.transport, "gateway_csrf", lambda origin, bearer: "stale")  # a token the gateway refuses
+    (tmp_path / "f.json").write_text('{"name": "n", "text": "t"}')
+    code, env = run(cli, capsys, monkeypatch, "add-cover-letter", "--fields-file", str(tmp_path / "f.json"), "--confirm")
+    assert code == 4 and env["error"]["http"] == 412 and env["error"]["write_happened"] is False
+    assert len([1 for m, u, c, b in seen if m == "POST"]) == 1
+
+
+def test_confirm_flag_is_an_alias_of_send_and_commit(cli, capsys, monkeypatch, tmp_path):
+    for argv in (["apply", "0123456789abcdef0123456789abcd", "--cv", "profile", "--confirm", "--dry-run"], ["cv-update", "--text-file", "x", "--confirm", "--dry-run"]):
+        code, env = run(cli, capsys, monkeypatch, *argv)
+        assert code == 2, argv  # --confirm and --dry-run are one exclusive group, like --send and --dry-run

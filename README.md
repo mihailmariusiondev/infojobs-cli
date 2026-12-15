@@ -147,11 +147,11 @@ Cover letters:
       List the saved cover letters.
   cover-letter COVER_LETTER_ID
       Read one saved cover letter by id.
-  add-cover-letter --fields-file FIELDS_FILE
+  add-cover-letter --fields-file FIELDS_FILE [--confirm]
       Preview saving a new cover letter; --fields-file is JSON {"name": ..., "text": ...}; never sent.
-  update-cover-letter --fields-file FIELDS_FILE COVER_LETTER_ID
+  update-cover-letter --fields-file FIELDS_FILE [--confirm] COVER_LETTER_ID
       Preview changing a saved cover letter; --fields-file is JSON {"name": ..., "text": ...}; never sent.
-  delete-cover-letter COVER_LETTER_ID
+  delete-cover-letter [--confirm] COVER_LETTER_ID
       Preview deleting a saved cover letter; never sent.
 
 Companies and account:
@@ -171,7 +171,7 @@ Setup:
       Exercise each task read and show its result. Offline uses recorded responses.
 Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.
 Use --live-form to read the current form and save it locally. --dry-run is optional.
-Only apply --send and CV/profile --commit execute; all other writes are preview-only.
+Only apply --send, CV/profile --commit and the endpoint commands that take --confirm execute (docs/COVERAGE.md); the rest are preview-only.
 Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).
 
 Advanced: `infojobs api --help` lists the 75 endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`.

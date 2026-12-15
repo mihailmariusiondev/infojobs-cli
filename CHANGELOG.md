@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `--confirm` on the endpoint commands that change something: cover letters (add, update, delete), CV experiences (add, update, delete, complete), the three privacy forms, `rename-alert` and `delete-last-search`. One request, never repeated; gateway writes take the CSRF token from `/api/session/validate` first (the 412 they answer without it was seen live). `--confirm` also aliases `apply --send` and `cv-update`/`profile-update --commit`. Credentials, account closure and sign-out stay preview-only. New `docs/COVERAGE.md`. Proven on a test account: CV experience add, update and delete; the cover-letter and privacy writes are untried live (the bot wall stopped the session).
+
 - `search-by-job-preferences` and `job-preferences` on an account without saved job preferences end in `no_job_preferences` (exit 4, not retryable) instead of `http_error` 404 and a drift report; the site answers `job-preferences-not-found`.
 - Session code (Chrome-profile cookies and User-Agent, curl_cffi fingerprint, the one-time renewal on a refused token, pacing, cool-down, atomic cookie file) now comes from the shared `cli-session` library. The `rate` state file is JSON (until, reason, last); an older bare timestamp still reads as a cool-down. A stop without `Retry-After` now cools down for an hour instead of a minute; consecutive requests wait at least `INFOJOBS_READ_INTERVAL` (one to three seconds by default) after the previous response.
 - The bot-wall token is read by itself from the owner Chrome profile's files (missing, lapsed or refused; one repeat), requests use that Chrome's User-Agent and a curl_cffi Chrome TLS fingerprint; `auth wall` without a file does the copy on demand.
