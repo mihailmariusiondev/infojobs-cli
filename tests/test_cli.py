@@ -1207,6 +1207,15 @@ def test_confirm_sends_a_cover_letter_with_the_csrf_token_once_and_previews_with
     assert json.loads(next(b for m, u, c, b in seen if m == "POST" and "cover-letter" in u)) == {"name": "n", "text": "t"}
 
 
+def test_confirm_sends_accented_text_as_ascii_escapes(cli, capsys, monkeypatch, tmp_path):
+    seen = []
+    gateway_world(cli, monkeypatch, seen)
+    (tmp_path / "f.json").write_text('{"name": "Diseño", "text": "Gestión técnica"}', encoding="utf-8")
+    code, env = run(cli, capsys, monkeypatch, "add-cover-letter", "--fields-file", str(tmp_path / "f.json"), "--confirm")
+    body = next(b for m, u, c, b in seen if m == "POST" and "cover-letter" in u)
+    assert code == 0 and body.isascii() and json.loads(body) == {"name": "Diseño", "text": "Gestión técnica"}
+
+
 def test_confirm_refuses_commands_it_never_sends_and_a_412_is_reported_not_repeated(cli, capsys, monkeypatch, tmp_path):
     seen = []
     gateway_world(cli, monkeypatch, seen)

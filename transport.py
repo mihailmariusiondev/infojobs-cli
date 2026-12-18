@@ -646,8 +646,8 @@ def json_once(method, path, origin, body, bearer, csrf=None):
     headers = {**(gateway_headers(origin, bearer) if api else browser_headers(None, api=False)), "Origin": ORIGIN, **({"X-Adevinta-Csrf-Token": csrf} if csrf else {})}
     data = None
     if body is not None:
-        headers["Content-Type"] = "application/json"
-        data = json.dumps(body, ensure_ascii=False).encode()
+        headers["Content-Type"] = "application/json;charset=utf-8"
+        data = json.dumps(body).encode()  # \u escapes: InfoJobs stored raw UTF-8 accents broken
     WRITES[path] = "sent"
     try:
         reply = site().request(method, origin + path, headers, data, idempotent=False)
