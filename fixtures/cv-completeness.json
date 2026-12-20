@@ -1,0 +1,18 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "level": 1,
+    "score": 1,
+    "sections": [
+      {
+        "key": "EXAMPLE",
+        "completed": true
+      },
+      {
+        "key": "EXAMPLE",
+        "completed": true
+      }
+    ]
+  }
+}

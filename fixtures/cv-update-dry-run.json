@@ -1,0 +1,32 @@
+{
+  "dry_run": true,
+  "method": "POST",
+  "path": "/candidate/cv/cv-edit/text-cv-run.xhtml",
+  "content_type": "application/x-www-form-urlencoded",
+  "encoding": "iso-8859-15",
+  "fields": [
+    [
+      "textCvData",
+      "Alex Example. Catalogación y conservación de colecciones."
+    ],
+    [
+      "codeCV",
+      "cccccccccccccccccccccccccccccc"
+    ],
+    [
+      "xsrfa",
+      "<redacted>"
+    ]
+  ],
+  "http": null,
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview",
+  "expected_approved_write_output": {
+    "ok": true,
+    "data": {
+      "written": true,
+      "verified": true,
+      "cv_code": "<redacted>"
+    }
+  }
+}

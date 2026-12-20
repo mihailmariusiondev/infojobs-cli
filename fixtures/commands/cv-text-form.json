@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Formulario de ejemplo</title></head><body><form method=\"post\" action=\"/candidate/cv/cv-edit/text-cv-run.xhtml\"><textarea name=\"textCvData\">Alex Example. Catalogación y conservación de colecciones.</textarea><input type=\"hidden\" name=\"codeCV\" value=\"cccccccccccccccccccccccccccccc\"><input type=\"hidden\" name=\"xsrfa\" value=\"&lt;redacted&gt;\"></form></body></html>",
+  "error": null
+}

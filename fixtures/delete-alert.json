@@ -1,0 +1,12 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "GET",
+  "path": "/candidate/saved-searches/delete-alert.xhtml",
+  "query": [
+    "idAlert",
+    "dgv"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

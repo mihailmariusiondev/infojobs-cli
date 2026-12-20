@@ -1,0 +1,13 @@
+{
+  "captured": "applications --hidden --parsed on the live 25/11 empty hidden list",
+  "schema_version": 2,
+  "ok": true,
+  "exit_code": 0,
+  "data": {
+    "items": [],
+    "next_page": null,
+    "empty_message": "No hay candidaturas ocultas."
+  },
+  "error": null,
+  "outcome": "ok"
+}

@@ -1,0 +1,12 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "POST",
+  "path": "/2/cover-letter",
+  "fields": [
+    "name",
+    "text"
+  ],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

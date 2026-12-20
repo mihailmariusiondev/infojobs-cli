@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/candidate/settings/settings-privacy/update-companies.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "checkPrivacidad",
+        "<redacted>"
+      ],
+      [
+        "xsrfa",
+        "<redacted>"
+      ]
+    ],
+    "body": "checkPrivacidad=%3Credacted%3E&xsrfa=%3Credacted%3E"
+  },
+  "error": null
+}

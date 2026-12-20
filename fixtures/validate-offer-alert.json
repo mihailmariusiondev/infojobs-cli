@@ -1,0 +1,10 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "alertExists": false,
+    "eligibleForAlertCreation": true,
+    "eligibleForAlertCreationErrorCode": null,
+    "alertIds": []
+  }
+}

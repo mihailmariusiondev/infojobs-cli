@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": [
+    {
+      "name": "Ejemplo",
+      "accepted": true,
+      "zone": null
+    },
+    {
+      "name": "Ejemplo",
+      "accepted": false,
+      "zone": null
+    }
+  ],
+  "error": null
+}

@@ -1,0 +1,29 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "provinces": [
+      {
+        "apiKey": "Ejemplo",
+        "areaSugeridor": 1001,
+        "codigoAlfanumerico": "Ejemplo",
+        "codigoINE": "Ejemplo",
+        "groupBy": 1,
+        "id": 1001,
+        "idComunidad": 1001,
+        "key": "EXAMPLE",
+        "latitud": 1.0,
+        "longitud": 1.0,
+        "orden": 1,
+        "order": 1,
+        "padre": 1,
+        "parent": 1,
+        "partURL": "Ejemplo",
+        "seleccionable": true,
+        "valor": "Ejemplo",
+        "value": "Ejemplo",
+        "zona": 1
+      }
+    ]
+  }
+}

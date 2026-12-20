@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "level": 1,
+    "score": 1,
+    "sections": [
+      {
+        "key": "EXAMPLE",
+        "completed": true
+      },
+      {
+        "key": "EXAMPLE",
+        "completed": true
+      }
+    ]
+  },
+  "error": null
+}

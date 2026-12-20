@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Cv edit experience</h1></main></body></html>",
+  "error": null
+}

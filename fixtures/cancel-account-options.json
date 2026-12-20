@@ -1,0 +1,5 @@
+{
+  "http": 200,
+  "kind": "html_body",
+  "body": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Cancel account options</h1><form method=\"post\" action=\"/candidate/settings/settings-cancel-account/update-opciones-baja.xhtml\"><input name=\"desactivar_push\" value=\"\"><input name=\"eliminar_candidaturas\" value=\"\"><input name=\"ocultar_cv\" value=\"\"><input name=\"xsrfa\" value=\"\"></form></main></body></html>"
+}

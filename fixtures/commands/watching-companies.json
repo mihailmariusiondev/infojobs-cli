@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Watching companies</h1><form method=\"post\" action=\"/candidate/settings/settings-privacy/update-companies.xhtml\"><input name=\"checkPrivacidad\" value=\"\"><input name=\"xsrfa\" value=\"\"></form></main></body></html>",
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "GET",
+    "url": "https://www.infojobs.net/logout.xhtml"
+  },
+  "error": null
+}

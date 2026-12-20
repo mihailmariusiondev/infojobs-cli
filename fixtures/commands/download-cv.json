@@ -1,0 +1,11 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "file": "alex-example.pdf",
+    "bytes": 649
+  },
+  "error": null
+}

@@ -1,0 +1,9 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "GET",
+  "path": "/logout.xhtml",
+  "query": [],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

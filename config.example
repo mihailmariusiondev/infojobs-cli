@@ -1,0 +1,4 @@
+# Copy to ${XDG_CONFIG_HOME:-~/.config}/infojobs-cli/config. Account credentials never go here: INFOJOBS_EMAIL / INFOJOBS_PASSWORD come from the environment.
+INFOJOBS_READ_INTERVAL=0
+# INFOJOBS_USER_AGENT=...         # overrides the User-Agent header (default: from the Chrome profile)
+# INFOJOBS_CHROME_PROFILE=~/.config/google-chrome  # the user's Chrome user-data dir; its session cookies are read from the files on disk, never launched

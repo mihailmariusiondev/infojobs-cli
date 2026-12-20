@@ -1,0 +1,40 @@
+{
+  "captured": "status ID --parsed, live 28/11 read of an application sent with two free-text answers; answers redacted",
+  "schema_version": 2,
+  "ok": true,
+  "exit_code": 0,
+  "data": {
+    "title": "Guía de museo",
+    "offer_url": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "company": "Museo Ejemplo",
+    "badges": [
+      "Inscrito",
+      "CV leído"
+    ],
+    "notice": "Ejemplo de seguimiento.",
+    "events": [
+      {
+        "text": "CV leído",
+        "time": "12/02/2025"
+      },
+      {
+        "text": "Inscrito",
+        "time": "10/02/2025"
+      }
+    ],
+    "cv": "CV Ejemplo",
+    "cover_letter": "Me interesa contribuir al equipo del museo.",
+    "answers": [
+      {
+        "question": "¿Has atendido visitas?",
+        "answer": "Sí, en el museo de ejemplo."
+      },
+      {
+        "question": "¿Disponibilidad?",
+        "answer": "Fines de semana."
+      }
+    ]
+  },
+  "error": null,
+  "outcome": "ok"
+}

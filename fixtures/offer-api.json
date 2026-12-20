@@ -1,0 +1,139 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "id": 1001,
+    "newBoId": "Ejemplo",
+    "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "shouldAskConsent": false,
+    "external": false,
+    "companyInfo": {
+      "code": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Ejemplo",
+      "logoUrl": "https://example.invalid/",
+      "heroImageUrl": null,
+      "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "review": {
+        "ratingScore": 1.0,
+        "ratingCount": 1
+      }
+    },
+    "employerBranding": {
+      "hideAds": false
+    },
+    "title": "Guía de museo",
+    "applications": 1,
+    "description": "Catalogación y conservación de colecciones.",
+    "city": "Madrid",
+    "contractType": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "salary": "Ejemplo",
+    "workday": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "teleworking": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "province": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "publishedAt": "2025-02-08T10:00:00Z",
+    "states": [],
+    "upsellings": [],
+    "executive": false,
+    "normalization": {
+      "normalizationId": "Ejemplo",
+      "normalizationValue": "Ejemplo"
+    },
+    "minimumStudies": {
+      "allowOngoingStudy": false,
+      "level": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "detail": null
+    },
+    "minimumExperience": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "residentIn": null,
+    "minimumRequirements": "",
+    "desiredRequirements": "",
+    "requiredLanguages": [],
+    "requiredSkills": [
+      {
+        "name": "Ejemplo",
+        "slug": "Ejemplo"
+      },
+      {
+        "name": "Ejemplo",
+        "slug": "Ejemplo"
+      }
+    ],
+    "industryType": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "canApply": true,
+    "referenceCode": "",
+    "category": {
+      "category": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "slug": "Ejemplo"
+    },
+    "subCategory": {
+      "category": {
+        "id": 1001,
+        "key": "EXAMPLE",
+        "order": 1,
+        "value": "Ejemplo"
+      },
+      "slug": "Ejemplo"
+    },
+    "department": "",
+    "level": {
+      "id": 1001,
+      "key": "EXAMPLE",
+      "order": 1,
+      "value": "Ejemplo"
+    },
+    "staffInCharge": null,
+    "numberOfVacancies": 1,
+    "contractDuration": "",
+    "workingHours": "",
+    "socialBenefits": [
+      "Ejemplo",
+      "Ejemplo"
+    ],
+    "candidate": {
+      "applied": false,
+      "favorite": false
+    },
+    "segmentation": {},
+    "trackingProperties": {}
+  }
+}

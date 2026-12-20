@@ -1,0 +1,25 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://accounts.infojobs.net/security/accounts/login-modify/modify-email-responsive-run.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "email",
+        "Ejemplo"
+      ],
+      [
+        "password",
+        "Ejemplo"
+      ]
+    ],
+    "body": "email=%3Credacted%3E&password=%3Credacted%3E"
+  },
+  "error": null
+}

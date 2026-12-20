@@ -1,0 +1,5745 @@
+{
+  "account-settings": {
+    "type": [
+      "string"
+    ]
+  },
+  "advertising-users": {
+    "type": [
+      "string"
+    ]
+  },
+  "alert-offers": {
+    "properties": {
+      "aggregation": {
+        "properties": {
+          "category": {
+            "type": [
+              "array"
+            ]
+          },
+          "city": {
+            "type": [
+              "array"
+            ]
+          },
+          "contractType": {
+            "type": [
+              "array"
+            ]
+          },
+          "country": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "education": {
+            "type": [
+              "array"
+            ]
+          },
+          "province": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "semanticLink": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "segment": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworking": {
+            "type": [
+              "array"
+            ]
+          },
+          "workday": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "eligibleForAutomaticAlertCreation": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "metadata": {
+        "properties": {
+          "activeExperiments": {
+            "type": [
+              "array"
+            ]
+          },
+          "canonicalUrl": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaDescription": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaKeywords": {
+            "type": [
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "navigation": {
+        "properties": {
+          "availableSortingMethods": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "pages": {
+            "type": [
+              "array"
+            ]
+          },
+          "self": {
+            "type": [
+              "integer"
+            ]
+          },
+          "sortedBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          },
+          "totalPages": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "offers": {
+        "type": [
+          "array"
+        ]
+      },
+      "overview": {
+        "properties": {
+          "cities": {
+            "type": [
+              "array"
+            ]
+          },
+          "countries": {
+            "items": {
+              "properties": {
+                "link": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "link": {
+                "type": [
+                  "string"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "provinces": {
+            "items": {
+              "properties": {
+                "link": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "search": {
+        "properties": {
+          "categoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "cityIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "contractTypeIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "countryIds": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "educationIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "experience": {
+            "type": [
+              "null"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "normalizedJobTitleIds": {
+                "type": [
+                  "array"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "location": {
+            "properties": {
+              "countries": {
+                "items": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "label": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": [
+                  "array"
+                ]
+              },
+              "provinces": {
+                "items": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "label": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": [
+                  "array"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "onlyForeignCountry": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "provinceIds": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "salary": {
+            "type": [
+              "null"
+            ]
+          },
+          "segmentId": {
+            "type": [
+              "null"
+            ]
+          },
+          "sinceDate": {
+            "type": [
+              "string"
+            ]
+          },
+          "sortBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "subcategoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworkingIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "workdayIds": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "searchId": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "alerts": {
+    "type": [
+      "string"
+    ]
+  },
+  "alerts-parsed": {
+    "properties": {
+      "count": {
+        "type": [
+          "integer"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "created": {
+              "type": [
+                "string"
+              ]
+            },
+            "id": {
+              "type": [
+                "string"
+              ]
+            },
+            "name": {
+              "type": [
+                "string"
+              ]
+            },
+            "search_url": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "search_url"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "count",
+      "items"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "application-competencies": {
+    "properties": {
+      "completed": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "consentForApply": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "report": {
+        "type": [
+          "null"
+        ]
+      },
+      "url": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "application-cv-suggestions": {
+    "properties": {
+      "experiences": {
+        "items": {
+          "properties": {
+            "company": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "endingDate": {
+              "type": [
+                "string"
+              ]
+            },
+            "isCurrent": {
+              "type": [
+                "null"
+              ]
+            },
+            "job": {
+              "type": [
+                "string"
+              ]
+            },
+            "jobPositionId": {
+              "type": [
+                "string"
+              ]
+            },
+            "startingDate": {
+              "type": [
+                "string"
+              ]
+            },
+            "suggestionId": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "languages": {
+        "type": [
+          "array"
+        ]
+      },
+      "nativeLanguage": {
+        "type": [
+          "null"
+        ]
+      },
+      "studies": {
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "application-summary": {
+    "properties": {
+      "hasNewEvents": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "totalActiveApplications": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "applications": {
+    "type": [
+      "string"
+    ]
+  },
+  "applications-parsed": {
+    "properties": {
+      "empty_message": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "company": {
+              "type": [
+                "string"
+              ]
+            },
+            "id": {
+              "type": [
+                "string"
+              ]
+            },
+            "statuses": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "title": {
+              "type": [
+                "string"
+              ]
+            },
+            "updated": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "company",
+            "id",
+            "statuses",
+            "title"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "next_page": {
+        "type": [
+          "integer",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "items"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "block-companies": {
+    "type": [
+      "string"
+    ]
+  },
+  "cancel-account-options": {
+    "type": [
+      "string"
+    ]
+  },
+  "candidate-dashboard": {
+    "properties": {
+      "http": {
+        "type": [
+          "integer"
+        ]
+      },
+      "location": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "candidate-help": {
+    "properties": {
+      "http": {
+        "type": [
+          "integer"
+        ]
+      },
+      "location": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "candidate-home": {
+    "type": [
+      "string"
+    ]
+  },
+  "certifications": {
+    "type": [
+      "string"
+    ]
+  },
+  "change-email-form": {
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "change-password-form": {
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "cities-by-postcode": {
+    "items": {
+      "properties": {
+        "Name": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "type": [
+        "object"
+      ]
+    },
+    "type": [
+      "array"
+    ]
+  },
+  "communications-settings": {
+    "type": [
+      "string"
+    ]
+  },
+  "companies": {
+    "properties": {
+      "companies": {
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "companies"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "companies-viewing-cv": {
+    "properties": {
+      "http": {
+        "type": [
+          "integer"
+        ]
+      },
+      "location": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "consent-interaction": {
+    "items": {
+      "properties": {
+        "accepted": {
+          "type": [
+            "boolean"
+          ]
+        },
+        "name": {
+          "type": [
+            "string"
+          ]
+        },
+        "zone": {
+          "type": [
+            "null"
+          ]
+        }
+      },
+      "type": [
+        "object"
+      ]
+    },
+    "type": [
+      "array"
+    ]
+  },
+  "cover-letter": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "name": {
+        "type": [
+          "string"
+        ]
+      },
+      "text": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "text"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "cover-letters": {
+    "items": {
+      "properties": {
+        "id": {
+          "type": [
+            "string"
+          ]
+        },
+        "name": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "type": [
+        "object"
+      ]
+    },
+    "type": [
+      "array"
+    ]
+  },
+  "cv": {
+    "properties": {
+      "certifications": {
+        "type": [
+          "array"
+        ]
+      },
+      "cvCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "employmentStatus": {
+        "properties": {
+          "employmentStatus": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "relocationAvailability": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "travelAvailability": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "working": {
+            "type": [
+              "boolean"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "experiences": {
+        "properties": {
+          "entries": {
+            "items": {
+              "properties": {
+                "boss": {
+                  "type": [
+                    "null"
+                  ]
+                },
+                "category": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "company": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "duration": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "endingDate": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "hidden": {
+                  "type": [
+                    "boolean"
+                  ]
+                },
+                "hideSalary": {
+                  "type": [
+                    "boolean"
+                  ]
+                },
+                "hiringSource": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "industry": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "isCurrent": {
+                  "type": [
+                    "boolean"
+                  ]
+                },
+                "job": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "level": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "noSalary": {
+                  "type": [
+                    "null"
+                  ]
+                },
+                "salary": {
+                  "properties": {
+                    "max": {
+                      "type": [
+                        "null"
+                      ]
+                    },
+                    "min": {
+                      "type": [
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": [
+                        "null"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "skills": {
+                  "items": {
+                    "type": [
+                      "string"
+                    ]
+                  },
+                  "type": [
+                    "array"
+                  ]
+                },
+                "staff": {
+                  "type": [
+                    "null"
+                  ]
+                },
+                "startingDate": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "subcategories": {
+                  "items": {
+                    "properties": {
+                      "id": {
+                        "type": [
+                          "integer"
+                        ]
+                      },
+                      "key": {
+                        "type": [
+                          "string"
+                        ]
+                      },
+                      "order": {
+                        "type": [
+                          "integer"
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string"
+                        ]
+                      }
+                    },
+                    "type": [
+                      "object"
+                    ]
+                  },
+                  "type": [
+                    "array"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "totalDuration": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "id": {
+        "type": [
+          "integer"
+        ]
+      },
+      "languages": {
+        "properties": {
+          "entries": {
+            "items": {
+              "properties": {
+                "comment": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "language": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "level": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "validation": {
+                  "type": [
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "lastUpdated": {
+        "type": [
+          "string"
+        ]
+      },
+      "otherData": {
+        "properties": {
+          "drivingLicenses": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "key": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "isFreelancer": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "isMobilityCategory": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "isProtectedCategory": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "nationalities": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "key": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "ownVehicle": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "workPermitCountries": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "personalData": {
+        "properties": {
+          "address": {
+            "properties": {
+              "city": {
+                "type": [
+                  "string"
+                ]
+              },
+              "country": {
+                "properties": {
+                  "id": {
+                    "type": [
+                      "integer"
+                    ]
+                  },
+                  "key": {
+                    "type": [
+                      "string"
+                    ]
+                  },
+                  "order": {
+                    "type": [
+                      "integer"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string"
+                    ]
+                  }
+                },
+                "type": [
+                  "object"
+                ]
+              },
+              "postalCode": {
+                "type": [
+                  "string"
+                ]
+              },
+              "province": {
+                "properties": {
+                  "id": {
+                    "type": [
+                      "integer"
+                    ]
+                  },
+                  "key": {
+                    "type": [
+                      "string"
+                    ]
+                  },
+                  "order": {
+                    "type": [
+                      "integer"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string"
+                    ]
+                  }
+                },
+                "type": [
+                  "object"
+                ]
+              },
+              "street": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "birthday": {
+            "type": [
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "string"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "string"
+            ]
+          },
+          "gender": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "hasProfileImg": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "identityDocument": {
+            "type": [
+              "string"
+            ]
+          },
+          "internationalPhone": {
+            "type": [
+              "null"
+            ]
+          },
+          "landlinePhone": {
+            "type": [
+              "null"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "string"
+            ]
+          },
+          "mobilePhone": {
+            "properties": {
+              "isPrincipal": {
+                "type": [
+                  "boolean"
+                ]
+              },
+              "number": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "secondLastName": {
+            "type": [
+              "string"
+            ]
+          },
+          "urls": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "photoUrl": {
+        "type": [
+          "string"
+        ]
+      },
+      "settings": {
+        "properties": {
+          "isCompleted": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "isFutureJobComplete": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "isPrincipal": {
+            "type": [
+              "boolean"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "skills": {
+        "properties": {
+          "entries": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "level": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "score": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "skill": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "validationId": {
+                  "type": [
+                    "null"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "studies": {
+        "properties": {
+          "entries": {
+            "items": {
+              "properties": {
+                "center": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "duration": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "educationDegree": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
+                "educationFamily": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "null",
+                    "object"
+                  ]
+                },
+                "educationFamilyName": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "educationLevel": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "key": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "order": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "endingDate": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "hidden": {
+                  "type": [
+                    "boolean"
+                  ]
+                },
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "isCurrent": {
+                  "type": [
+                    "boolean"
+                  ]
+                },
+                "startingDate": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "textCv": {
+        "type": [
+          "string"
+        ]
+      },
+      "title": {
+        "type": [
+          "string"
+        ]
+      },
+      "validations": {
+        "properties": {
+          "languages": {
+            "type": [
+              "array"
+            ]
+          },
+          "skills": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      }
+    },
+    "required": [
+      "cvCode"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "cv-attachment": {
+    "properties": {
+      "createdAt": {
+        "type": [
+          "string"
+        ]
+      },
+      "fileName": {
+        "type": [
+          "string"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "sizeInBytes": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "required": [
+      "fileName",
+      "id"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "cv-attachment-card": {
+    "properties": {
+      "createdAt": {
+        "type": [
+          "string"
+        ]
+      },
+      "fileName": {
+        "type": [
+          "string"
+        ]
+      },
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "sizeInBytes": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "cv-completeness": {
+    "properties": {
+      "level": {
+        "type": [
+          "integer"
+        ]
+      },
+      "score": {
+        "type": [
+          "integer"
+        ]
+      },
+      "sections": {
+        "items": {
+          "properties": {
+            "completed": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "cv-edit-employment-status": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-experience": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-job-preferences": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-languages-data": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-other-data": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-skills": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-edit-studies-data": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-list": {
+    "items": {
+      "properties": {
+        "cvCode": {
+          "type": [
+            "string"
+          ]
+        },
+        "id": {
+          "type": [
+            "integer"
+          ]
+        },
+        "lastUpdated": {
+          "type": [
+            "string"
+          ]
+        },
+        "settings": {
+          "properties": {
+            "isPrincipal": {
+              "type": [
+                "boolean"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "title": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "required": [
+        "cvCode",
+        "title"
+      ],
+      "type": [
+        "object"
+      ]
+    },
+    "type": [
+      "array"
+    ]
+  },
+  "cv-suggestions": {
+    "properties": {
+      "experiences": {
+        "items": {
+          "properties": {
+            "company": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "endingDate": {
+              "type": [
+                "string"
+              ]
+            },
+            "isCurrent": {
+              "type": [
+                "null"
+              ]
+            },
+            "job": {
+              "type": [
+                "string"
+              ]
+            },
+            "jobPositionId": {
+              "type": [
+                "string"
+              ]
+            },
+            "startingDate": {
+              "type": [
+                "string"
+              ]
+            },
+            "suggestionId": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "languages": {
+        "type": [
+          "array"
+        ]
+      },
+      "nativeLanguage": {
+        "type": [
+          "null"
+        ]
+      },
+      "skills": {
+        "items": {
+          "properties": {
+            "createdAt": {
+              "type": [
+                "string"
+              ]
+            },
+            "name": {
+              "type": [
+                "string"
+              ]
+            },
+            "suggestionId": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "studies": {
+        "type": [
+          "array"
+        ]
+      },
+      "validatedLanguages": {
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "cv-text-form": {
+    "type": [
+      "string"
+    ]
+  },
+  "cv-viewers": {
+    "type": [
+      "string"
+    ]
+  },
+  "dictionary-category": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-industry": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-professional-level": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-reporting-to": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "parent": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-salary-period": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-staff": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "dictionary-study": {
+    "properties": {
+      "id": {
+        "type": [
+          "string"
+        ]
+      },
+      "items": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "download-cv": {
+    "properties": {
+      "bytes": {
+        "type": [
+          "integer"
+        ]
+      },
+      "file": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "bytes",
+      "file"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "edit-cover-letter": {
+    "type": [
+      "string"
+    ]
+  },
+  "edit-job-preferences": {
+    "type": [
+      "string"
+    ]
+  },
+  "job-preferences": {
+    "properties": {
+      "contractTypes": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "jobTitles": {
+        "items": {
+          "properties": {
+            "label": {
+              "type": [
+                "string"
+              ]
+            },
+            "normalizationIds": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "locations": {
+        "properties": {
+          "cities": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "countries": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "provinces": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "remoteWork": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "salary": {
+        "properties": {
+          "minAmount": {
+            "type": [
+              "integer"
+            ]
+          },
+          "period": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "showWithoutSalary": {
+            "type": [
+              "boolean"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "workdays": {
+        "items": {
+          "properties": {
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "legacy-search-offers": {
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "legacy-search-page": {
+    "type": [
+      "object",
+      "string"
+    ]
+  },
+  "offer": {
+    "type": [
+      "string"
+    ]
+  },
+  "offer-data": {
+    "properties": {
+      "applications": {
+        "type": [
+          "integer"
+        ]
+      },
+      "canApply": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "candidate": {
+        "properties": {
+          "applied": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "favorite": {
+            "type": [
+              "boolean"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "category": {
+        "properties": {
+          "category": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "city": {
+        "type": [
+          "string"
+        ]
+      },
+      "code": {
+        "type": [
+          "string"
+        ]
+      },
+      "companyInfo": {
+        "properties": {
+          "code": {
+            "type": [
+              "string"
+            ]
+          },
+          "heroImageUrl": {
+            "type": [
+              "null"
+            ]
+          },
+          "link": {
+            "type": [
+              "string"
+            ]
+          },
+          "logoUrl": {
+            "type": [
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "string"
+            ]
+          },
+          "review": {
+            "properties": {
+              "ratingCount": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "ratingScore": {
+                "type": [
+                  "number"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "contractDuration": {
+        "type": [
+          "string"
+        ]
+      },
+      "contractType": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "department": {
+        "type": [
+          "string"
+        ]
+      },
+      "description": {
+        "type": [
+          "string"
+        ]
+      },
+      "desiredRequirements": {
+        "type": [
+          "string"
+        ]
+      },
+      "employerBranding": {
+        "properties": {
+          "hideAds": {
+            "type": [
+              "boolean"
+            ]
+          }
+        },
+        "type": [
+          "null",
+          "object"
+        ]
+      },
+      "executive": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "external": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "id": {
+        "type": [
+          "integer"
+        ]
+      },
+      "industryType": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "level": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "minimumExperience": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "minimumRequirements": {
+        "type": [
+          "string"
+        ]
+      },
+      "minimumStudies": {
+        "properties": {
+          "allowOngoingStudy": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "detail": {
+            "type": [
+              "null"
+            ]
+          },
+          "level": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "newBoId": {
+        "type": [
+          "string"
+        ]
+      },
+      "normalization": {
+        "properties": {
+          "normalizationId": {
+            "type": [
+              "string"
+            ]
+          },
+          "normalizationValue": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "numberOfVacancies": {
+        "type": [
+          "integer"
+        ]
+      },
+      "province": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "publishedAt": {
+        "type": [
+          "string"
+        ]
+      },
+      "referenceCode": {
+        "type": [
+          "string"
+        ]
+      },
+      "requiredLanguages": {
+        "type": [
+          "array"
+        ]
+      },
+      "requiredSkills": {
+        "items": {
+          "properties": {
+            "name": {
+              "type": [
+                "string"
+              ]
+            },
+            "slug": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "residentIn": {
+        "type": [
+          "null"
+        ]
+      },
+      "salary": {
+        "type": [
+          "string"
+        ]
+      },
+      "shouldAskConsent": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "socialBenefits": {
+        "items": {
+          "type": [
+            "string"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "staffInCharge": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "null",
+          "object"
+        ]
+      },
+      "states": {
+        "type": [
+          "array"
+        ]
+      },
+      "subCategory": {
+        "properties": {
+          "category": {
+            "properties": {
+              "id": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "key": {
+                "type": [
+                  "string"
+                ]
+              },
+              "order": {
+                "type": [
+                  "integer"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "teleworking": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "title": {
+        "type": [
+          "string"
+        ]
+      },
+      "upsellings": {
+        "type": [
+          "array"
+        ]
+      },
+      "workday": {
+        "properties": {
+          "id": {
+            "type": [
+              "integer"
+            ]
+          },
+          "key": {
+            "type": [
+              "string"
+            ]
+          },
+          "order": {
+            "type": [
+              "integer"
+            ]
+          },
+          "value": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "workingHours": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "canApply",
+      "code",
+      "external",
+      "title"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "offer-directory": {
+    "type": [
+      "string"
+    ]
+  },
+  "offer-directory-category": {
+    "type": [
+      "string"
+    ]
+  },
+  "offers-by-preferences-page": {
+    "type": [
+      "string"
+    ]
+  },
+  "personal-data-form": {
+    "type": [
+      "string"
+    ]
+  },
+  "province-by-postcode": {
+    "properties": {
+      "provinces": {
+        "items": {
+          "properties": {
+            "apiKey": {
+              "type": [
+                "string"
+              ]
+            },
+            "areaSugeridor": {
+              "type": [
+                "integer"
+              ]
+            },
+            "codigoAlfanumerico": {
+              "type": [
+                "string"
+              ]
+            },
+            "codigoINE": {
+              "type": [
+                "string"
+              ]
+            },
+            "groupBy": {
+              "type": [
+                "integer"
+              ]
+            },
+            "id": {
+              "type": [
+                "integer"
+              ]
+            },
+            "idComunidad": {
+              "type": [
+                "integer"
+              ]
+            },
+            "key": {
+              "type": [
+                "string"
+              ]
+            },
+            "latitud": {
+              "type": [
+                "number"
+              ]
+            },
+            "longitud": {
+              "type": [
+                "number"
+              ]
+            },
+            "orden": {
+              "type": [
+                "integer"
+              ]
+            },
+            "order": {
+              "type": [
+                "integer"
+              ]
+            },
+            "padre": {
+              "type": [
+                "integer"
+              ]
+            },
+            "parent": {
+              "type": [
+                "integer"
+              ]
+            },
+            "partURL": {
+              "type": [
+                "string"
+              ]
+            },
+            "seleccionable": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "valor": {
+              "type": [
+                "string"
+              ]
+            },
+            "value": {
+              "type": [
+                "string"
+              ]
+            },
+            "zona": {
+              "type": [
+                "integer"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "questions": {
+    "type": [
+      "string"
+    ]
+  },
+  "questions-parsed": {
+    "properties": {
+      "consent_required": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "offer_id": {
+        "type": [
+          "string"
+        ]
+      },
+      "questions": {
+        "items": {
+          "properties": {
+            "field": {
+              "type": [
+                "string"
+              ]
+            },
+            "only_yes_options": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": [
+                      "string"
+                    ]
+                  },
+                  "value": {
+                    "type": [
+                      "string"
+                    ]
+                  }
+                },
+                "type": [
+                  "object"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "prompt": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "field",
+            "prompt",
+            "type"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "required": [
+      "consent_required",
+      "offer_id",
+      "questions"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "recent-searches": {
+    "items": {
+      "properties": {
+        "searchId": {
+          "type": [
+            "integer"
+          ]
+        },
+        "subTitle": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "text": {
+          "type": [
+            "string"
+          ]
+        }
+      },
+      "type": [
+        "object"
+      ]
+    },
+    "type": [
+      "array"
+    ]
+  },
+  "recent-searches-summary": {
+    "properties": {
+      "recentSearches": {
+        "items": {
+          "properties": {
+            "label": {
+              "type": [
+                "string"
+              ]
+            },
+            "searchId": {
+              "type": [
+                "integer"
+              ]
+            },
+            "totalSearchResults": {
+              "type": [
+                "integer"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "referer": {
+        "type": [
+          "string"
+        ]
+      },
+      "totalSearchResults": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "recommended": {
+    "properties": {
+      "offers": {
+        "items": {
+          "properties": {
+            "city": {
+              "type": [
+                "string"
+              ]
+            },
+            "code": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLink": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLogo": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyName": {
+              "type": [
+                "string"
+              ]
+            },
+            "contractType": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "executive": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "link": {
+              "type": [
+                "string"
+              ]
+            },
+            "publishedAt": {
+              "type": [
+                "string"
+              ]
+            },
+            "recommenderType": {
+              "type": [
+                "string"
+              ]
+            },
+            "salary": {
+              "properties": {
+                "currency": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "period": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "range": {
+                  "properties": {
+                    "max": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "min": {
+                      "type": [
+                        "integer"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "states": {
+              "type": [
+                "array"
+              ]
+            },
+            "teleworking": {
+              "type": [
+                "string"
+              ]
+            },
+            "title": {
+              "type": [
+                "string"
+              ]
+            },
+            "upsellings": {
+              "type": [
+                "array"
+              ]
+            },
+            "workday": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "link",
+            "title"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "overview": {
+        "properties": {
+          "subtitle": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      }
+    },
+    "required": [
+      "offers"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "search": {
+    "properties": {
+      "aggregation": {
+        "properties": {
+          "category": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "semanticLink": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "city": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "contractType": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "country": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "education": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "province": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "semanticLink": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "segment": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworking": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "workday": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "eligibleForAutomaticAlertCreation": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "metadata": {
+        "properties": {
+          "activeExperiments": {
+            "type": [
+              "array"
+            ]
+          },
+          "canonicalUrl": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaDescription": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaKeywords": {
+            "type": [
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "navigation": {
+        "properties": {
+          "availableSortingMethods": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "next": {
+            "type": [
+              "integer"
+            ]
+          },
+          "pages": {
+            "items": {
+              "type": [
+                "integer"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "self": {
+            "type": [
+              "integer"
+            ]
+          },
+          "sortedBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          },
+          "totalPages": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "offers": {
+        "items": {
+          "properties": {
+            "city": {
+              "type": [
+                "string"
+              ]
+            },
+            "code": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLink": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLogo": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyName": {
+              "type": [
+                "string"
+              ]
+            },
+            "contractType": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "executive": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "link": {
+              "type": [
+                "string"
+              ]
+            },
+            "newBOId": {
+              "type": [
+                "string"
+              ]
+            },
+            "publishedAt": {
+              "type": [
+                "string"
+              ]
+            },
+            "salary": {
+              "properties": {
+                "currency": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "period": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "range": {
+                  "properties": {
+                    "max": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "min": {
+                      "type": [
+                        "integer"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "states": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "teleworking": {
+              "type": [
+                "string"
+              ]
+            },
+            "title": {
+              "type": [
+                "string"
+              ]
+            },
+            "upsellings": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "workday": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "link",
+            "title"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "overview": {
+        "properties": {
+          "cities": {
+            "type": [
+              "array"
+            ]
+          },
+          "countries": {
+            "type": [
+              "array"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "link": {
+                "type": [
+                  "string"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "provinces": {
+            "items": {
+              "properties": {
+                "link": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "title": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "search": {
+        "properties": {
+          "categoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "cityIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "contractTypeIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "countryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "educationIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "experience": {
+            "type": [
+              "null"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "normalizedJobTitleIds": {
+                "type": [
+                  "array"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "location": {
+            "properties": {
+              "countries": {
+                "type": [
+                  "array"
+                ]
+              },
+              "provinces": {
+                "items": {
+                  "properties": {
+                    "id": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "label": {
+                      "type": [
+                        "string"
+                      ]
+                    },
+                    "value": {
+                      "type": [
+                        "string"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": [
+                  "array"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "onlyForeignCountry": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "provinceIds": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "salary": {
+            "type": [
+              "null"
+            ]
+          },
+          "segmentId": {
+            "type": [
+              "null"
+            ]
+          },
+          "sinceDate": {
+            "type": [
+              "string"
+            ]
+          },
+          "sortBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "subcategoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworkingIds": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "workdayIds": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "searchId": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "required": [
+      "offers"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "search-block-companies": {
+    "type": [
+      "string"
+    ]
+  },
+  "search-by-id": {
+    "properties": {
+      "aggregation": {
+        "properties": {
+          "category": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "semanticLink": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "city": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "contractType": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "country": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "education": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "province": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "semanticLink": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "segment": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworking": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "workday": {
+            "items": {
+              "properties": {
+                "count": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "label": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "order": {
+                  "type": [
+                    "integer"
+                  ]
+                },
+                "value": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "eligibleForAutomaticAlertCreation": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "metadata": {
+        "properties": {
+          "activeExperiments": {
+            "type": [
+              "array"
+            ]
+          },
+          "canonicalUrl": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaDescription": {
+            "type": [
+              "string"
+            ]
+          },
+          "metaKeywords": {
+            "type": [
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "navigation": {
+        "properties": {
+          "availableSortingMethods": {
+            "items": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "next": {
+            "type": [
+              "integer"
+            ]
+          },
+          "pages": {
+            "items": {
+              "type": [
+                "integer"
+              ]
+            },
+            "type": [
+              "array"
+            ]
+          },
+          "self": {
+            "type": [
+              "integer"
+            ]
+          },
+          "sortedBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          },
+          "totalPages": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "offers": {
+        "items": {
+          "properties": {
+            "city": {
+              "type": [
+                "string"
+              ]
+            },
+            "code": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLink": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLogo": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyName": {
+              "type": [
+                "string"
+              ]
+            },
+            "contractType": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "executive": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "link": {
+              "type": [
+                "string"
+              ]
+            },
+            "newBOId": {
+              "type": [
+                "string"
+              ]
+            },
+            "publishedAt": {
+              "type": [
+                "string"
+              ]
+            },
+            "salary": {
+              "properties": {
+                "currency": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "period": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "range": {
+                  "properties": {
+                    "max": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "min": {
+                      "type": [
+                        "integer"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "states": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "teleworking": {
+              "type": [
+                "string"
+              ]
+            },
+            "title": {
+              "type": [
+                "string"
+              ]
+            },
+            "upsellings": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "workday": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "overview": {
+        "properties": {
+          "cities": {
+            "type": [
+              "array"
+            ]
+          },
+          "countries": {
+            "type": [
+              "array"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "link": {
+                "type": [
+                  "string"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "provinces": {
+            "type": [
+              "array"
+            ]
+          },
+          "title": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalElements": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "search": {
+        "properties": {
+          "categoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "cityIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "contractTypeIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "countryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "educationIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "experience": {
+            "type": [
+              "null"
+            ]
+          },
+          "keyword": {
+            "properties": {
+              "normalizedJobTitleIds": {
+                "type": [
+                  "array"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "location": {
+            "properties": {
+              "countries": {
+                "type": [
+                  "array"
+                ]
+              },
+              "provinces": {
+                "type": [
+                  "array"
+                ]
+              }
+            },
+            "type": [
+              "object"
+            ]
+          },
+          "onlyForeignCountry": {
+            "type": [
+              "boolean"
+            ]
+          },
+          "provinceIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "salary": {
+            "type": [
+              "null"
+            ]
+          },
+          "segmentId": {
+            "type": [
+              "null"
+            ]
+          },
+          "sinceDate": {
+            "type": [
+              "string"
+            ]
+          },
+          "sortBy": {
+            "type": [
+              "string"
+            ]
+          },
+          "subcategoryIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "teleworkingIds": {
+            "type": [
+              "array"
+            ]
+          },
+          "workdayIds": {
+            "type": [
+              "array"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "searchId": {
+        "type": [
+          "integer"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "search-by-job-preferences": {
+    "properties": {
+      "navigation": {
+        "properties": {
+          "next": {
+            "type": [
+              "string"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      },
+      "offers": {
+        "items": {
+          "properties": {
+            "city": {
+              "type": [
+                "string"
+              ]
+            },
+            "code": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLink": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyLogo": {
+              "type": [
+                "string"
+              ]
+            },
+            "companyName": {
+              "type": [
+                "string"
+              ]
+            },
+            "contractType": {
+              "type": [
+                "string"
+              ]
+            },
+            "description": {
+              "type": [
+                "string"
+              ]
+            },
+            "executive": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "link": {
+              "type": [
+                "string"
+              ]
+            },
+            "newBOId": {
+              "type": [
+                "string"
+              ]
+            },
+            "publishedAt": {
+              "type": [
+                "string"
+              ]
+            },
+            "salary": {
+              "properties": {
+                "currency": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "period": {
+                  "type": [
+                    "string"
+                  ]
+                },
+                "range": {
+                  "properties": {
+                    "max": {
+                      "type": [
+                        "integer"
+                      ]
+                    },
+                    "min": {
+                      "type": [
+                        "integer"
+                      ]
+                    }
+                  },
+                  "type": [
+                    "object"
+                  ]
+                },
+                "type": {
+                  "type": [
+                    "string"
+                  ]
+                }
+              },
+              "type": [
+                "object"
+              ]
+            },
+            "states": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "teleworking": {
+              "type": [
+                "string"
+              ]
+            },
+            "title": {
+              "type": [
+                "string"
+              ]
+            },
+            "upsellings": {
+              "items": {
+                "type": [
+                  "string"
+                ]
+              },
+              "type": [
+                "array"
+              ]
+            },
+            "workday": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "link",
+            "title"
+          ],
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "overview": {
+        "properties": {
+          "title": {
+            "type": [
+              "string"
+            ]
+          },
+          "totalResults": {
+            "type": [
+              "integer"
+            ]
+          }
+        },
+        "type": [
+          "object"
+        ]
+      }
+    },
+    "required": [
+      "offers"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "search-category-page": {
+    "type": [
+      "string"
+    ]
+  },
+  "search-page": {
+    "type": [
+      "string"
+    ]
+  },
+  "settings-personalized-ads": {
+    "type": [
+      "string"
+    ]
+  },
+  "skill-tests": {
+    "properties": {
+      "fullName": {
+        "type": [
+          "string"
+        ]
+      },
+      "skillstest": {
+        "items": {
+          "properties": {
+            "completedAt": {
+              "type": [
+                "null"
+              ]
+            },
+            "consentForApply": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "cooldownFinishesAt": {
+              "type": [
+                "null"
+              ]
+            },
+            "deleteable": {
+              "type": [
+                "boolean"
+              ]
+            },
+            "expiresAt": {
+              "type": [
+                "null"
+              ]
+            },
+            "id": {
+              "type": [
+                "string"
+              ]
+            },
+            "reportUrl": {
+              "type": [
+                "null"
+              ]
+            },
+            "status": {
+              "type": [
+                "string"
+              ]
+            },
+            "type": {
+              "type": [
+                "string"
+              ]
+            },
+            "url": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "status": {
+    "type": [
+      "string"
+    ]
+  },
+  "status-parsed": {
+    "properties": {
+      "answers": {
+        "items": {
+          "properties": {
+            "answer": {
+              "type": [
+                "string"
+              ]
+            },
+            "question": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "badges": {
+        "items": {
+          "type": [
+            "string"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "company": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "cover_letter": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "cv": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "events": {
+        "items": {
+          "properties": {
+            "text": {
+              "type": [
+                "string"
+              ]
+            },
+            "time": {
+              "type": [
+                "string"
+              ]
+            }
+          },
+          "type": [
+            "object"
+          ]
+        },
+        "type": [
+          "array"
+        ]
+      },
+      "notice": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "offer_url": {
+        "type": [
+          "string"
+        ]
+      },
+      "title": {
+        "type": [
+          "string"
+        ]
+      }
+    },
+    "required": [
+      "answers",
+      "events"
+    ],
+    "type": [
+      "object"
+    ]
+  },
+  "validate-offer-alert": {
+    "properties": {
+      "alertExists": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "alertIds": {
+        "type": [
+          "array"
+        ]
+      },
+      "eligibleForAlertCreation": {
+        "type": [
+          "boolean"
+        ]
+      },
+      "eligibleForAlertCreationErrorCode": {
+        "type": [
+          "null"
+        ]
+      }
+    },
+    "type": [
+      "object"
+    ]
+  },
+  "view-cv": {
+    "type": [
+      "string"
+    ]
+  },
+  "watching-companies": {
+    "type": [
+      "string"
+    ]
+  }
+}

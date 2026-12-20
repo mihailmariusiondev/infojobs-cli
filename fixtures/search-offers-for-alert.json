@@ -1,0 +1,122 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "offers": [],
+    "aggregation": {
+      "province": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1,
+          "semanticLink": "Ejemplo"
+        }
+      ],
+      "city": [],
+      "teleworking": [],
+      "category": [],
+      "education": [],
+      "workday": [],
+      "contractType": [],
+      "segment": [],
+      "country": [
+        {
+          "value": "Ejemplo",
+          "label": "Ejemplo",
+          "count": 1,
+          "order": 1
+        }
+      ]
+    },
+    "navigation": {
+      "self": 1,
+      "pages": [],
+      "totalPages": 1,
+      "totalElements": 1,
+      "sortedBy": "Ejemplo",
+      "availableSortingMethods": [
+        "Ejemplo",
+        "Ejemplo"
+      ]
+    },
+    "search": {
+      "keyword": {
+        "value": "Ejemplo",
+        "normalizedJobTitleIds": []
+      },
+      "countryIds": [
+        "Ejemplo"
+      ],
+      "provinceIds": [
+        "Ejemplo"
+      ],
+      "cityIds": [],
+      "teleworkingIds": [],
+      "categoryIds": [],
+      "subcategoryIds": [],
+      "educationIds": [],
+      "workdayIds": [],
+      "contractTypeIds": [],
+      "segmentId": null,
+      "salary": null,
+      "experience": null,
+      "sinceDate": "Ejemplo",
+      "onlyForeignCountry": false,
+      "sortBy": "Ejemplo",
+      "location": {
+        "countries": [
+          {
+            "id": 1001,
+            "value": "Ejemplo",
+            "label": "Ejemplo"
+          }
+        ],
+        "provinces": [
+          {
+            "id": 1001,
+            "value": "Ejemplo",
+            "label": "Ejemplo"
+          }
+        ]
+      }
+    },
+    "overview": {
+      "totalElements": 1,
+      "title": "Guía de museo",
+      "keyword": {
+        "value": "Ejemplo",
+        "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "title": "Guía de museo"
+      },
+      "countries": [
+        {
+          "value": "Ejemplo",
+          "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Guía de museo"
+        }
+      ],
+      "provinces": [
+        {
+          "value": "Ejemplo",
+          "link": "/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "title": "Guía de museo"
+        }
+      ],
+      "cities": []
+    },
+    "metadata": {
+      "title": "Guía de museo",
+      "metaKeywords": "Ejemplo",
+      "metaDescription": "Ejemplo",
+      "canonicalUrl": "Ejemplo",
+      "activeExperiments": []
+    },
+    "segmentation": {},
+    "companyLogos": {},
+    "me": {},
+    "searchId": 1001,
+    "eligibleForAutomaticAlertCreation": false,
+    "trackingProperties": {}
+  }
+}

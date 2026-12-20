@@ -1,0 +1,51 @@
+{
+  "captured": "questions OFFER --parsed on the saved 25/11 form of an offer whose killer questions offer only 'Sí' answers",
+  "schema_version": 2,
+  "ok": true,
+  "exit_code": 0,
+  "data": {
+    "offer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "consent_required": false,
+    "questions": [
+      {
+        "field": "preg_1",
+        "prompt": "¿Has guiado visitas?",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "Sí, con experiencia"
+          },
+          {
+            "value": "2",
+            "label": "Sí, con formación"
+          }
+        ],
+        "only_yes_options": true
+      },
+      {
+        "field": "preg_2",
+        "prompt": "¿Puedes trabajar el sábado?",
+        "type": "choice",
+        "options": [
+          {
+            "value": "1",
+            "label": "Sí, con experiencia"
+          },
+          {
+            "value": "2",
+            "label": "Sí, con formación"
+          }
+        ],
+        "only_yes_options": true
+      },
+      {
+        "field": "pregunta_abierta_3",
+        "prompt": "Describe una visita de ejemplo.",
+        "type": "text"
+      }
+    ]
+  },
+  "error": null,
+  "outcome": "ok"
+}

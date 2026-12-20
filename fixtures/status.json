@@ -1,0 +1,5 @@
+{
+  "http": 200,
+  "kind": "html_body",
+  "body": "<!doctype html><html lang=\"es\"><head><title>Estado de ejemplo</title></head><body><div class=\"job-list\"><h2 class=\"job-list-title\"><a href=\"/ejemplo/museo/of-iaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\">Guía de museo</a></h2>\n<p class=\"job-list-subtitle\"><a>Museo Ejemplo</a></p><div class=\"item\"><ul><li><span>Inscrito</span></li><li><span>CV leído</span></li></ul></div></div>\n<p class=\"alternative-action\">Ejemplo de seguimiento.</p><ol><li class=\"timeline-event\"><p>CV leído</p><time>12/02/2025</time></li><li class=\"timeline-event\"><p>Inscrito</p><time>10/02/2025</time></li></ol>\n<h3>Detalles de tu inscripción</h3><ul><li><dl><dd><a>CV Ejemplo</a></dd></dl></li><li><div id=\"contentWrapper-letter\"><p>Me interesa contribuir al equipo del museo.</p></div></li></ul>\n<div id=\"contentWrapper-killerQuestions\"><dl><dt>¿Has atendido visitas?</dt><dd>Sí, en el museo de ejemplo.</dd></dl><dl><dt>¿Disponibilidad?</dt><dd>Fines de semana.</dd></dl></div></body></html>"
+}

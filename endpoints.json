@@ -1,0 +1,1829 @@
+{
+  "schema_version": 1,
+  "bundles": [
+    {
+      "url": "https://www.infojobs.net/static/candidate-application-index-AA192202C932E4520CBE74376DBA0AF3.js",
+      "sha256": "e4af6670a012394993e7e531d0538fb6517459c129b2866325f2817ca8b55fce",
+      "literals": [
+        "/jobsearch/search-results/create-alert.xhtml",
+        "/candidate/consent-gdpr/has-consent-accepted.xhtml",
+        "/candidate/consent-gdpr/accept.xhtml"
+      ]
+    },
+    {
+      "url": "https://components.infojobs.com/sui-candidates/5f2203a3.js",
+      "sha256": "69557b854aec777e7b242a3f2c3606613d1c1d39b3e11a5b2be6bc644f7656ad",
+      "literals": [
+        "/1/offer-search/candidate/searches/summary-new-offers"
+      ]
+    },
+    {
+      "url": "https://components.infojobs.com/sui-candidates/a8e273f8.js",
+      "sha256": "b10f980e9ae4de4edf23d0829a28232e3be5fca79d7103f3683ce76c77f0f158",
+      "literals": [
+        "/2/offer-search/ai-search/filters",
+        "/webapp/1/offer-search/ai-search?"
+      ]
+    },
+    {
+      "url": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+      "sha256": "3754703c0d65d009529c15afc67cad420b6a16cf50d33c37b4fbd64770c90e9d",
+      "literals": [
+        "/webapp/curriculum/{curriculumId}/experiences",
+        "/webapp/curriculum/{curriculumId}/experiences/complete",
+        "/webapp/curriculum/{curriculumId}/experiences/{id}",
+        "/webapp/curriculum/{curriculumId}",
+        "/2/cv/suggestion/experience/{cvId}/status",
+        "/1/cv/suggestion/experience/{suggestionId}"
+      ]
+    }
+  ],
+  "endpoints": [
+    {
+      "feature": "search",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/offers/search",
+      "query": [
+        "keyword",
+        "page",
+        "normalizedJobTitleIds",
+        "countryIds",
+        "provinceIds",
+        "cityIds",
+        "cityId",
+        "radius",
+        "teleworkingIds",
+        "categoryIds",
+        "subcategoryIds",
+        "educationIds",
+        "workdayIds",
+        "contractTypeIds",
+        "segmentId",
+        "salaryMin",
+        "salaryPeriod",
+        "salaryType",
+        "experienceMin",
+        "experienceMax",
+        "sinceDate",
+        "onlyForeignCountry",
+        "sortBy",
+        "searchByType",
+        "referer",
+        "stc",
+        "navOrigen"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search.json",
+      "command": "search",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search.json"
+    },
+    {
+      "feature": "offer detail",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/{municipality}/{slug}/of-i{offerCode}",
+      "query": [
+        "searchId",
+        "page",
+        "sortBy",
+        "applicationOrigin"
+      ],
+      "http": 200,
+      "fixture": "fixtures/offer.json",
+      "command": "offer",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/offer.json"
+    },
+    {
+      "feature": "offer detail JSON",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/3/offer-searcher/offer/{offerCode}",
+      "query": [
+        "searchId",
+        "page",
+        "sortBy",
+        "id_push",
+        "applicationOrigin"
+      ],
+      "http": 200,
+      "fixture": "fixtures/offer-api.json",
+      "command": "offer-data",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/offer-data.json"
+    },
+    {
+      "feature": "applications",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/applications/list.xhtml",
+      "query": [
+        "pag",
+        "showDescartadas"
+      ],
+      "http": 200,
+      "fixture": "fixtures/applications.json",
+      "command": "applications",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/applications.json"
+    },
+    {
+      "feature": "application events",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/applications/list-events.xhtml",
+      "query": [
+        "id_public",
+        "pag",
+        "showDescartadas"
+      ],
+      "http": 200,
+      "fixture": "fixtures/status.json",
+      "command": "status",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/status.json"
+    },
+    {
+      "feature": "application event summary",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/candidate/offerapplication/1/home-timeline-summary",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/inbox.json",
+      "command": "application-summary",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/application-summary.json"
+    },
+    {
+      "feature": "application form",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/application/index.xhtml",
+      "query": [
+        "id_oferta",
+        "searchId",
+        "page",
+        "sortBy"
+      ],
+      "http": 200,
+      "fixture": "fixtures/questions.json",
+      "command": "questions",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/questions.json"
+    },
+    {
+      "feature": "application request withheld",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/application/apply.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/apply-dry-run.json",
+      "encoding": "application/x-www-form-urlencoded, iso-8859-15",
+      "command": "apply",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/apply.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "saved CV attachment",
+      "method": "GET",
+      "host": "candidate-web.gw.infojobs.net",
+      "path": "/3/personal-cv",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/attachment.json",
+      "command": "cv-attachment",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-attachment.json"
+    },
+    {
+      "feature": "saved CV PDF",
+      "method": "GET",
+      "host": "candidate-web.gw.infojobs.net",
+      "path": "/3/personal-cv/file",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-file.json",
+      "command": "download-cv",
+      "representation": "pdf",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/download-cv.json"
+    },
+    {
+      "feature": "CV list",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-list.json",
+      "command": "cv-list",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-list.json"
+    },
+    {
+      "feature": "CV and personal profile",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/1/candidate/cv-management/cv/{cvCode}",
+      "query": [
+        "t"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv.json",
+      "command": "cv",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv.json"
+    },
+    {
+      "feature": "CV text form",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-update-form.json",
+      "command": "cv-text-form",
+      "representation": "cv_form",
+      "fixed_query": {
+        "fragment": "text-cv-data"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-text-form.json"
+    },
+    {
+      "feature": "CV text update",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/text-cv-run.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/cv-update-dry-run.json",
+      "encoding": "application/x-www-form-urlencoded, iso-8859-15",
+      "command": "cv-update",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/cv-update.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "personal profile form",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/profile-update-form.json",
+      "command": "personal-data-form",
+      "representation": "personal_form",
+      "fixed_query": {
+        "fragment": "personal-data"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/personal-data-form.json"
+    },
+    {
+      "feature": "personal profile update",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/personal-data-run.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/profile-update-dry-run.json",
+      "encoding": "multipart/form-data, iso-8859-15",
+      "command": "profile-update",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/profile-update.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "profile postcode province lookup",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/create-profile/get-province-from-postal-code.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/profile-provinces.json",
+      "command": "province-by-postcode",
+      "representation": "province_lookup",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/province-by-postcode.json"
+    },
+    {
+      "feature": "profile postcode city lookup",
+      "method": "GET",
+      "host": "candidate-web.gw.infojobs.net",
+      "path": "/1/city",
+      "query": [
+        "zipCode"
+      ],
+      "http": 200,
+      "fixture": "fixtures/profile-cities.json",
+      "command": "cities-by-postcode",
+      "representation": "json",
+      "required_query": [
+        "zipCode"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cities-by-postcode.json"
+    },
+    {
+      "feature": "CV suggestions",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/5/cv/suggestion",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-suggestions.json",
+      "command": "cv-suggestions",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-suggestions.json"
+    },
+    {
+      "feature": "saved cover letters",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cover-letter",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cover-letters.json",
+      "command": "cover-letters",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cover-letters.json"
+    },
+    {
+      "feature": "CV attachment card",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/3/personal-cv",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-attachment-card.json",
+      "command": "cv-attachment-card",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-attachment-card.json"
+    },
+    {
+      "feature": "CV completeness",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/candidate/cv-management/completeness/{candidateId}",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-completeness.json",
+      "command": "cv-completeness",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-completeness.json"
+    },
+    {
+      "feature": "CV skills tests",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/candidate/decision-tools/skillstest",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cv-skills-tests.json",
+      "command": "skill-tests",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/skill-tests.json"
+    },
+    {
+      "feature": "candidate job preferences",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/2/candidate/offer-search/job-preferences",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/job-preferences.json",
+      "command": "job-preferences",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/job-preferences.json"
+    },
+    {
+      "feature": "application cv suggestions",
+      "method": "GET",
+      "host": "candidate-web.gw.infojobs.net",
+      "path": "/3/cv/suggestion",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/application-cv-suggestions.json",
+      "command": "application-cv-suggestions",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/application-cv-suggestions.json"
+    },
+    {
+      "feature": "application competencies",
+      "method": "GET",
+      "host": "candidate-web.gw.infojobs.net",
+      "path": "/1/competencies",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/application-competencies.json",
+      "command": "application-competencies",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/application-competencies.json"
+    },
+    {
+      "feature": "Open candidate home",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/my-infojobs.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/candidate-home.json",
+      "command": "candidate-home",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/candidate-home.json"
+    },
+    {
+      "feature": "Open the CV overview",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/view/index.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/view-cv.json",
+      "command": "view-cv",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/view-cv.json"
+    },
+    {
+      "feature": "Open the offer directory",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/ofertas-empleo",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/offer-directory.json",
+      "command": "offer-directory",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/offer-directory.json"
+    },
+    {
+      "feature": "Open the offer results page",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/ofertas-trabajo",
+      "query": [
+        "keyword",
+        "provinceIds",
+        "teleworkingIds",
+        "page",
+        "sortBy",
+        "sinceDate"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-page.json",
+      "command": "search-page",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-page.json"
+    },
+    {
+      "feature": "Read the recent-search summary",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/candidate/offer-search/1/recent-searches-summary",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/recent-searches-summary.json",
+      "command": "recent-searches-summary",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/recent-searches-summary.json"
+    },
+    {
+      "feature": "Find offers by current job preferences",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/candidate/offer-search/1/search-by-job-preferences",
+      "query": [
+        "pageSize",
+        "referer"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-by-job-preferences.json",
+      "command": "search-by-job-preferences",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-by-job-preferences.json"
+    },
+    {
+      "feature": "Read offers recommended on candidate home",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/candidate/offers/2/home-recommendations",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/home-recommendations.json",
+      "command": "recommended",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/home-recommendations.json"
+    },
+    {
+      "feature": "Read consent interaction status",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/consent/interaction",
+      "query": [
+        "consentNames"
+      ],
+      "http": 200,
+      "fixture": "fixtures/consent-interaction.json",
+      "command": "consent-interaction",
+      "representation": "json",
+      "required_query": [
+        "consentNames"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/consent-interaction.json"
+    },
+    {
+      "feature": "Read the last offer searches",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/offers/search/last-searches",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/last-searches.json",
+      "command": "recent-searches",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/last-searches.json"
+    },
+    {
+      "feature": "Search companies by name",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/companies/search",
+      "query": [
+        "q"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-companies.json",
+      "command": "companies",
+      "representation": "json",
+      "required_query": [
+        "q"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-companies.json"
+    },
+    {
+      "feature": "Check alert availability for offer filters",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/offer-alerts/validate-by-filters",
+      "query": [
+        "filterMode",
+        "jobTitle",
+        "province",
+        "teleworking"
+      ],
+      "http": 200,
+      "fixture": "fixtures/validate-offer-alert.json",
+      "command": "validate-offer-alert",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/validate-offer-alert.json"
+    },
+    {
+      "feature": "Read the study dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/study",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-study.json",
+      "command": "dictionary-study",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-study.json"
+    },
+    {
+      "feature": "Read the industry dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/industry",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-industry.json",
+      "command": "dictionary-industry",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-industry.json"
+    },
+    {
+      "feature": "Read the professional-level dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/professional-level",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-professional-level.json",
+      "command": "dictionary-professional-level",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-professional-level.json"
+    },
+    {
+      "feature": "Read the staff dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/staff",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-staff.json",
+      "command": "dictionary-staff",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-staff.json"
+    },
+    {
+      "feature": "Read the reporting-to dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/reporting-to",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-reporting-to.json",
+      "command": "dictionary-reporting-to",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-reporting-to.json"
+    },
+    {
+      "feature": "Read the category dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/category",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-category.json",
+      "command": "dictionary-category",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-category.json"
+    },
+    {
+      "feature": "Read the salary-period dictionary",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/dictionary/salary-period",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/dictionary-salary-period.json",
+      "command": "dictionary-salary-period",
+      "representation": "json",
+      "fixed_query": {
+        "filterSelectItems": "true"
+      },
+      "operation": "read",
+      "output_fixture": "fixtures/commands/dictionary-salary-period.json"
+    },
+    {
+      "feature": "Open the offer directory for a category",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/ofertas-empleo/{category}",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/offer-directory-category.json",
+      "command": "offer-directory-category",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/offer-directory-category.json"
+    },
+    {
+      "feature": "Open the offer results for a category",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/ofertas-trabajo/{category}",
+      "query": [
+        "keyword"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-category-page.json",
+      "command": "search-category-page",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-category-page.json"
+    },
+    {
+      "feature": "Open account settings",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/account/index.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/account-settings.json",
+      "command": "account-settings",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/account-settings.json"
+    },
+    {
+      "feature": "See who has viewed the CV",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv-views/index.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-viewers.json",
+      "command": "cv-viewers",
+      "representation": "html",
+      "items_selector": "#cv-view-card-list > li",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-viewers.json"
+    },
+    {
+      "feature": "Open the job preferences editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/job-preferences/edit",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/edit-job-preferences.json",
+      "command": "edit-job-preferences",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/edit-job-preferences.json"
+    },
+    {
+      "feature": "Open the certifications editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/certifications",
+      "query": [
+        "cvCode"
+      ],
+      "http": 200,
+      "fixture": "fixtures/certifications.json",
+      "command": "certifications",
+      "representation": "html",
+      "required_query": [
+        "cvCode"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/certifications.json"
+    },
+    {
+      "feature": "Open the cover letter editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/cover-letter",
+      "query": [
+        "cvCode",
+        "id"
+      ],
+      "http": 200,
+      "fixture": "fixtures/edit-cover-letter.json",
+      "command": "edit-cover-letter",
+      "representation": "html",
+      "required_query": [
+        "cvCode"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/edit-cover-letter.json"
+    },
+    {
+      "feature": "List saved searches and alerts",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/saved-searches/list.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/saved-searches.json",
+      "command": "alerts",
+      "representation": "html",
+      "items_selector": "#ul-alertas > li[id^=alerta-]",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/saved-searches.json"
+    },
+    {
+      "feature": "Open promotional communication settings",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/advertising-users.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/advertising-users.json",
+      "command": "advertising-users",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/advertising-users.json"
+    },
+    {
+      "feature": "Open the blocked companies settings",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/block-companies.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/block-companies.json",
+      "command": "block-companies",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/block-companies.json"
+    },
+    {
+      "feature": "Open the personalized advertising settings",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/settings-personalized-ads.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/settings-personalized-ads.json",
+      "command": "settings-personalized-ads",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/settings-personalized-ads.json"
+    },
+    {
+      "feature": "Open the employer-visible CV settings",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/watching-companies.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/watching-companies.json",
+      "command": "watching-companies",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/watching-companies.json"
+    },
+    {
+      "feature": "Open the CV employment status editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-employment-status.json",
+      "command": "cv-edit-employment-status",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "employment-status"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-employment-status.json"
+    },
+    {
+      "feature": "Open the CV experience editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv",
+        "idExperiencia"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-experience.json",
+      "command": "cv-edit-experience",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "experience"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-experience.json"
+    },
+    {
+      "feature": "Open the CV job preferences editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-job-preferences.json",
+      "command": "cv-edit-job-preferences",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "job-preferences"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-job-preferences.json"
+    },
+    {
+      "feature": "Open the CV languages data editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-languages-data.json",
+      "command": "cv-edit-languages-data",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "languages-data"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-languages-data.json"
+    },
+    {
+      "feature": "Open the CV other data editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-other-data.json",
+      "command": "cv-edit-other-data",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "other-data"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-other-data.json"
+    },
+    {
+      "feature": "Open the CV skills editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-skills.json",
+      "command": "cv-edit-skills",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "skills"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-skills.json"
+    },
+    {
+      "feature": "Open the CV studies data editor",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv/cv-edit/edit.xhtml",
+      "query": [
+        "codiCv",
+        "idEstudio"
+      ],
+      "http": 200,
+      "fixture": "fixtures/cv-edit-studies-data.json",
+      "command": "cv-edit-studies-data",
+      "representation": "html",
+      "fixed_query": {
+        "fragment": "studies-data"
+      },
+      "required_query": [
+        "codiCv"
+      ],
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cv-edit-studies-data.json"
+    },
+    {
+      "feature": "Open who views the CV through the candidate menu",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/cv-views/companies.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 302,
+      "command": "companies-viewing-cv",
+      "operation": "read",
+      "representation": "redirect",
+      "fixture": "fixtures/companies-viewing-cv.json",
+      "output_fixture": "fixtures/commands/companies-viewing-cv.json"
+    },
+    {
+      "feature": "Preview saving promotional communication settings",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/update-advertising.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/update-advertising.json",
+      "command": "update-advertising",
+      "representation": "request_preview",
+      "fields": [
+        "cSegmentado",
+        "xsrfa"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/update-advertising.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview saving personalized advertising settings",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/update-personalized-ads.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/update-personalized-ads.json",
+      "command": "update-personalized-ads",
+      "representation": "request_preview",
+      "fields": [
+        "cSegmentado",
+        "xsrfa"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/update-personalized-ads.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview saving employer-visible CV settings",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/update-companies.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/update-companies-visibility.json",
+      "command": "update-companies-visibility",
+      "representation": "request_preview",
+      "fields": [
+        "checkPrivacidad",
+        "xsrfa"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/update-companies-visibility.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Search companies from the blocked-company form",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-privacy/search-block-companies.xhtml",
+      "query": [
+        "nombreBusqueda",
+        "provincias"
+      ],
+      "http": 200,
+      "command": "search-block-companies",
+      "operation": "read",
+      "representation": "post_search",
+      "fixed_query": {
+        "page": "1",
+        "queryId": "0"
+      },
+      "required_query": [
+        "nombreBusqueda"
+      ],
+      "items_selector": "h3[id^=\"company-name-\"]",
+      "fixture": "fixtures/search-block-companies.json",
+      "output_fixture": "fixtures/commands/search-block-companies.json",
+      "default_fields": {
+        "provincias": "0"
+      }
+    },
+    {
+      "feature": "Search offers from the legacy form",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/jobsearch/search-results/list.xhtml",
+      "query": [
+        "palabra",
+        "normalizedJobTitleId",
+        "of_provincia",
+        "canal",
+        "origen_busqueda",
+        "origen_accion",
+        "vieneUrlExecutive"
+      ],
+      "http": 200,
+      "command": "legacy-search-offers",
+      "operation": "read",
+      "representation": "legacy_search",
+      "required_query": [
+        "palabra"
+      ],
+      "items_selector": "h2[id^=\"job-title-\"]",
+      "fixture": "fixtures/legacy-search-offers.json",
+      "default_fields": {
+        "normalizedJobTitleId": "",
+        "of_provincia": "",
+        "canal": "0",
+        "origen_busqueda": "0",
+        "origen_accion": "0",
+        "vieneUrlExecutive": "false"
+      },
+      "output_fixture": "fixtures/commands/legacy-search-offers.json"
+    },
+    {
+      "feature": "Preview hiding an application",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/applications/hide-inscripcion.xhtml",
+      "query": [
+        "dgv",
+        "showDescartadas",
+        "id_public",
+        "pag",
+        "filasPagina"
+      ],
+      "http": null,
+      "fixture": "fixtures/hide-application.json",
+      "command": "hide-application",
+      "representation": "request_preview",
+      "required_query": [
+        "id_public"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/hide-application.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Open results for an existing search",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/offers/search/{searchId}",
+      "query": [
+        "page",
+        "sinceDate",
+        "sortBy"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-by-id.json",
+      "command": "search-by-id",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-by-id.json"
+    },
+    {
+      "feature": "Open results for a saved search alert",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/offers/alerts/{alertId}/search",
+      "query": [
+        "page",
+        "sinceDate",
+        "sortBy"
+      ],
+      "http": 200,
+      "fixture": "fixtures/search-offers-for-alert.json",
+      "command": "alert-offers",
+      "representation": "json",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/search-offers-for-alert.json"
+    },
+    {
+      "feature": "Open the account cancellation options",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-cancel-account/cancel-account.xhtml",
+      "query": [],
+      "http": 200,
+      "fixture": "fixtures/cancel-account-options.json",
+      "command": "cancel-account-options",
+      "representation": "html",
+      "operation": "read",
+      "output_fixture": "fixtures/commands/cancel-account-options.json"
+    },
+    {
+      "feature": "Preview saving account cancellation options",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/settings/settings-cancel-account/update-opciones-baja.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/update-account-closure-options.json",
+      "command": "update-account-closure-options",
+      "representation": "request_preview",
+      "fields": [
+        "desactivar_push",
+        "eliminar_candidaturas",
+        "ocultar_cv",
+        "xsrfa"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/update-account-closure-options.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview deleting a saved alert",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/saved-searches/delete-alert.xhtml",
+      "query": [
+        "idAlert",
+        "dgv"
+      ],
+      "http": null,
+      "fixture": "fixtures/delete-alert.json",
+      "command": "delete-alert",
+      "representation": "request_preview",
+      "required_query": [
+        "idAlert"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/delete-alert.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview renaming a saved alert",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/candidate/savedSearches/edit_saved_searches_name.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/rename-alert.json",
+      "command": "rename-alert",
+      "representation": "request_preview",
+      "fields": [
+        "idAlerta",
+        "textAlerta"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/rename-alert.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview deleting a recent search",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/jobsearch/last-offer-search/delete-last-offer-search.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/delete-last-search.json",
+      "command": "delete-last-search",
+      "representation": "request_preview",
+      "fields": [
+        "idSearch"
+      ],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/delete-last-search.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview requesting account data",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/account/takeout.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/export-account-data.json",
+      "command": "export-account-data",
+      "representation": "request_preview",
+      "required_query": [],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/export-account-data.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview signing out",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/logout.xhtml",
+      "query": [],
+      "http": null,
+      "fixture": "fixtures/sign-out.json",
+      "command": "sign-out",
+      "representation": "request_preview",
+      "required_query": [],
+      "operation": "write",
+      "output_fixture": "fixtures/commands/sign-out.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Open communication preferences",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/settings/communications",
+      "query": [],
+      "http": 200,
+      "command": "communications-settings",
+      "operation": "read",
+      "representation": "html",
+      "fixture": "fixtures/communications-settings.json",
+      "output_fixture": "fixtures/commands/communications-settings.json"
+    },
+    {
+      "feature": "Open the email address change form",
+      "method": "GET",
+      "host": "accounts.infojobs.net",
+      "path": "/security/accounts/login-modify/email-responsive.xhtml",
+      "query": [],
+      "http": 200,
+      "command": "change-email-form",
+      "operation": "read",
+      "representation": "document",
+      "fixed_query": {
+        "j_clientId": "empleo_ij"
+      },
+      "fixture": "fixtures/change-email-form.json",
+      "output_fixture": "fixtures/commands/change-email-form.json"
+    },
+    {
+      "feature": "Open the password change form",
+      "method": "GET",
+      "host": "accounts.infojobs.net",
+      "path": "/security/accounts/login-modify/password-responsive.xhtml",
+      "query": [],
+      "http": 200,
+      "command": "change-password-form",
+      "operation": "read",
+      "representation": "document",
+      "fixed_query": {
+        "j_clientId": "empleo_ij"
+      },
+      "fixture": "fixtures/change-password-form.json",
+      "output_fixture": "fixtures/commands/change-password-form.json"
+    },
+    {
+      "feature": "Open candidate dashboard from the legacy menu",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/dashboard.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 302,
+      "command": "candidate-dashboard",
+      "operation": "read",
+      "representation": "redirect",
+      "fixture": "fixtures/candidate-dashboard.json",
+      "output_fixture": "fixtures/commands/candidate-dashboard.json"
+    },
+    {
+      "feature": "Open candidate help from the menu",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/help/index.xhtml",
+      "query": [
+        "dgv"
+      ],
+      "http": 301,
+      "command": "candidate-help",
+      "operation": "read",
+      "representation": "redirect",
+      "fixture": "fixtures/candidate-help.json",
+      "output_fixture": "fixtures/commands/candidate-help.json"
+    },
+    {
+      "feature": "Read the legacy offer results URL",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/jobsearch/search-results/list.xhtml",
+      "query": [
+        "palabra"
+      ],
+      "http": 200,
+      "command": "legacy-search-page",
+      "operation": "read",
+      "representation": "document",
+      "fixture": "fixtures/legacy-search-page.json",
+      "output_fixture": "fixtures/commands/legacy-search-page.json"
+    },
+    {
+      "feature": "Read one saved cover letter",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cover-letter/{coverLetterId}",
+      "query": [],
+      "http": 200,
+      "command": "cover-letter",
+      "operation": "read",
+      "representation": "json",
+      "fixture": "fixtures/cover-letter.json",
+      "output_fixture": "fixtures/commands/cover-letter.json"
+    },
+    {
+      "feature": "Read more offers matching the candidate preferences",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/candidate/offer-search/by-job-preferences",
+      "query": [
+        "next"
+      ],
+      "http": 200,
+      "command": "offers-by-preferences-page",
+      "operation": "read",
+      "representation": "html",
+      "required_query": [
+        "next"
+      ],
+      "items_selector": "h2[id^=\"job-title-\"]",
+      "fixture": "fixtures/offers-by-preferences-page.json",
+      "output_fixture": "fixtures/commands/offers-by-preferences-page.json"
+    },
+    {
+      "feature": "Preview changing the account email",
+      "method": "POST",
+      "host": "accounts.infojobs.net",
+      "path": "/security/accounts/login-modify/modify-email-responsive-run.xhtml",
+      "http": null,
+      "query": [],
+      "fixed_query": {
+        "j_clientId": "empleo_ij"
+      },
+      "command": "change-email",
+      "representation": "request_preview",
+      "fields": [
+        "email",
+        "password"
+      ],
+      "fixture": "fixtures/change-email.json",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/change-email.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview changing the account password",
+      "method": "POST",
+      "host": "accounts.infojobs.net",
+      "path": "/security/accounts/login-modify/modify-password-responsive-run.xhtml",
+      "http": null,
+      "query": [],
+      "fixed_query": {
+        "j_clientId": "empleo_ij"
+      },
+      "command": "change-password",
+      "representation": "request_preview",
+      "fields": [
+        "password",
+        "newPassword",
+        "rNewPassword"
+      ],
+      "fixture": "fixtures/change-password.json",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/change-password.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview add cover letter",
+      "method": "POST",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cover-letter",
+      "http": null,
+      "query": [],
+      "command": "add-cover-letter",
+      "representation": "request_preview",
+      "fields": [
+        "name",
+        "text"
+      ],
+      "body_encoding": "json",
+      "fixture": "fixtures/add-cover-letter.json",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/add-cover-letter.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview update cover letter",
+      "method": "PUT",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cover-letter/{coverLetterId}",
+      "http": null,
+      "query": [],
+      "command": "update-cover-letter",
+      "representation": "request_preview",
+      "fields": [
+        "name",
+        "text"
+      ],
+      "body_encoding": "json",
+      "fixture": "fixtures/update-cover-letter.json",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/update-cover-letter.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview delete cover letter",
+      "method": "DELETE",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cover-letter/{coverLetterId}",
+      "http": null,
+      "query": [],
+      "command": "delete-cover-letter",
+      "representation": "request_preview",
+      "fields": [],
+      "body_encoding": "json",
+      "fixture": "fixtures/delete-cover-letter.json",
+      "operation": "write",
+      "output_fixture": "fixtures/commands/delete-cover-letter.json",
+      "response_status": "sin respuesta: no ejecutado por regla"
+    },
+    {
+      "feature": "Preview creating an alert from the current legacy search (wire method unresolved: sendFormByAjax is outside the inspected assets)",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/jobsearch/search-results/create-alert.xhtml",
+      "command": "create-alert",
+      "representation": "request_preview",
+      "fields": [
+        "zeroResults"
+      ],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://www.infojobs.net/static/candidate-application-index-AA192202C932E4520CBE74376DBA0AF3.js",
+        "literal": "/jobsearch/search-results/create-alert.xhtml"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "Read new-offer counts of the saved searches",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/1/offer-search/candidate/searches/summary-new-offers",
+      "command": "new-offers",
+      "representation": "json",
+      "operation": "read",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/5f2203a3.js",
+        "literal": "/1/offer-search/candidate/searches/summary-new-offers"
+      },
+      "query": [],
+      "http": 200,
+      "live_checked": "2026-11-28"
+    },
+    {
+      "feature": "Preview turning a natural-language prompt into search filters (AI search)",
+      "method": "POST",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/offer-search/ai-search/filters",
+      "command": "ai-search-filters",
+      "representation": "request_preview",
+      "body_encoding": "json",
+      "fields": [
+        "user_prompt"
+      ],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/a8e273f8.js",
+        "literal": "/2/offer-search/ai-search/filters"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "AI search results (query string built by a mapper outside the inspected chunk; no command until its keys are known)",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/1/offer-search/ai-search",
+      "operation": "read",
+      "coverage_status": "unresolved_query_contract",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/a8e273f8.js",
+        "literal": "/webapp/1/offer-search/ai-search?"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "List a CV's experiences",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}",
+      "command": "cv-experiences",
+      "representation": "json",
+      "operation": "read",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}"
+      },
+      "query": [],
+      "http": 200,
+      "live_checked": "2026-11-28"
+    },
+    {
+      "feature": "Read one CV experience",
+      "method": "GET",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}/experiences/{experienceId}",
+      "command": "cv-experience",
+      "representation": "json",
+      "operation": "read",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}/experiences/{id}"
+      },
+      "query": [],
+      "http": 200,
+      "live_checked": "2026-11-28"
+    },
+    {
+      "feature": "Preview adding a CV experience",
+      "method": "POST",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}/experiences",
+      "command": "add-cv-experience",
+      "representation": "request_preview",
+      "body_encoding": "json",
+      "fields": [
+        "boss",
+        "category",
+        "company",
+        "createAlert",
+        "description",
+        "endingDate",
+        "hidden",
+        "hideSalary",
+        "industry",
+        "isCurrent",
+        "job",
+        "level",
+        "maxSalary",
+        "minSalary",
+        "noSalary",
+        "salaryType",
+        "skills",
+        "staff",
+        "startingDate",
+        "subcategories"
+      ],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}/experiences"
+      },
+      "query": [],
+      "http": null,
+      "fields_source": "keys of the live cv-experience read (2026-11-28); bundle toDTO adds startingDate/endingDate/isCurrent/skills/level/subcategories"
+    },
+    {
+      "feature": "Preview updating a CV experience",
+      "method": "PUT",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}/experiences/{experienceId}",
+      "command": "update-cv-experience",
+      "representation": "request_preview",
+      "body_encoding": "json",
+      "fields": [
+        "boss",
+        "category",
+        "company",
+        "createAlert",
+        "description",
+        "endingDate",
+        "hidden",
+        "hideSalary",
+        "industry",
+        "isCurrent",
+        "job",
+        "level",
+        "maxSalary",
+        "minSalary",
+        "noSalary",
+        "salaryType",
+        "skills",
+        "staff",
+        "startingDate",
+        "subcategories"
+      ],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}/experiences"
+      },
+      "query": [],
+      "http": null,
+      "fields_source": "keys of the live cv-experience read (2026-11-28); bundle toDTO adds startingDate/endingDate/isCurrent/skills/level/subcategories"
+    },
+    {
+      "feature": "Preview deleting a CV experience",
+      "method": "DELETE",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}/experiences/{experienceId}",
+      "command": "delete-cv-experience",
+      "representation": "request_preview",
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}/experiences"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "Preview marking the CV experience section complete (PUT without body)",
+      "method": "PUT",
+      "host": "www.infojobs.net",
+      "path": "/webapp/curriculum/{curriculumId}/experiences/complete",
+      "command": "complete-cv-experiences",
+      "representation": "request_preview",
+      "fields": [],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/webapp/curriculum/{curriculumId}/experiences/complete"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "Read a suggested CV experience",
+      "method": "GET",
+      "host": "web.gw.infojobs.net",
+      "path": "/1/cv/suggestion/experience/{suggestionId}",
+      "command": "cv-experience-suggestion",
+      "representation": "json",
+      "operation": "read",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/1/cv/suggestion/experience/{suggestionId}"
+      },
+      "query": [],
+      "http": null
+    },
+    {
+      "feature": "Preview accepting or rejecting a suggested CV experience (status accepted|rejected)",
+      "method": "PUT",
+      "host": "web.gw.infojobs.net",
+      "path": "/2/cv/suggestion/experience/{cvId}/status",
+      "command": "answer-cv-experience-suggestion",
+      "representation": "request_preview",
+      "body_encoding": "json",
+      "fields": [
+        "status"
+      ],
+      "operation": "write",
+      "response_status": "sin respuesta: no ejecutado por regla",
+      "evidence": {
+        "bundle": "https://components.infojobs.com/sui-candidates/1aed9bec.js",
+        "literal": "/2/cv/suggestion/experience/{cvId}/status"
+      },
+      "query": [],
+      "http": null
+    }
+  ]
+}

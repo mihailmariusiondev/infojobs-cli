@@ -1,0 +1,33 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "fullName": "Ejemplo",
+    "skillstest": [
+      {
+        "id": "cccccccccccccccccccccccccccccc",
+        "type": "Ejemplo",
+        "url": "https://example.invalid/",
+        "status": "Ejemplo",
+        "deleteable": true,
+        "completedAt": null,
+        "expiresAt": null,
+        "cooldownFinishesAt": null,
+        "consentForApply": false,
+        "reportUrl": null
+      },
+      {
+        "id": "cccccccccccccccccccccccccccccc",
+        "type": "Ejemplo",
+        "url": "https://example.invalid/",
+        "status": "Ejemplo",
+        "deleteable": false,
+        "completedAt": null,
+        "expiresAt": null,
+        "cooldownFinishesAt": null,
+        "consentForApply": false,
+        "reportUrl": null
+      }
+    ]
+  }
+}

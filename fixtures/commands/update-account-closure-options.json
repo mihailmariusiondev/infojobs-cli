@@ -1,0 +1,33 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/candidate/settings/settings-cancel-account/update-opciones-baja.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "desactivar_push",
+        "<redacted>"
+      ],
+      [
+        "eliminar_candidaturas",
+        "<redacted>"
+      ],
+      [
+        "ocultar_cv",
+        "<redacted>"
+      ],
+      [
+        "xsrfa",
+        "<redacted>"
+      ]
+    ],
+    "body": "desactivar_push=%3Credacted%3E&eliminar_candidaturas=%3Credacted%3E&ocultar_cv=%3Credacted%3E&xsrfa=%3Credacted%3E"
+  },
+  "error": null
+}

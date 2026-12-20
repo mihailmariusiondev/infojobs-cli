@@ -1,0 +1,85 @@
+{
+  "dry_run": true,
+  "method": "POST",
+  "path": "/candidate/application/apply.xhtml",
+  "content_type": "application/x-www-form-urlencoded",
+  "encoding": "iso-8859-15",
+  "fields": [
+    [
+      "preg_{questionId}",
+      "1"
+    ],
+    [
+      "preg_{questionId}",
+      "1"
+    ],
+    [
+      "pregunta_abierta_{questionId}",
+      "Visita de ejemplo."
+    ],
+    [
+      "id_oferta",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    [
+      "searchId",
+      "example-search"
+    ],
+    [
+      "page",
+      "1"
+    ],
+    [
+      "sortBy",
+      "RELEVANCE"
+    ],
+    [
+      "personalCvId",
+      "cccccccccccccccccccccccccccccc"
+    ],
+    [
+      "personalCvCount",
+      "1"
+    ],
+    [
+      "of_relaunch",
+      ""
+    ],
+    [
+      "selectCarta",
+      ""
+    ],
+    [
+      "textoCartaElegir",
+      ""
+    ],
+    [
+      "opcionCarta",
+      ""
+    ],
+    [
+      "textoCartaCrear",
+      "Me interesa contribuir al equipo del museo."
+    ],
+    [
+      "coverletter_counter",
+      ""
+    ],
+    [
+      "xsrfa",
+      "<redacted>"
+    ]
+  ],
+  "http": null,
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview",
+  "expected_approved_write_output": {
+    "ok": true,
+    "data": {
+      "dry_run": false,
+      "sent": true,
+      "verified": true,
+      "offer_id": "<redacted>"
+    }
+  }
+}

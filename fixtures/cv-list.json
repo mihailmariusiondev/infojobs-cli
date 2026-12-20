@@ -1,0 +1,15 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": [
+    {
+      "id": 1001,
+      "cvCode": "cccccccccccccccccccccccccccccc",
+      "title": "CV Ejemplo",
+      "lastUpdated": "2025-02-10T10:00:00Z",
+      "settings": {
+        "isPrincipal": true
+      }
+    }
+  ]
+}

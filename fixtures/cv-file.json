@@ -1,0 +1,7 @@
+{
+  "http": 200,
+  "kind": "binary_pdf",
+  "header": "%PDF-",
+  "body_file": "fixtures/cv-file.redacted.pdf",
+  "original_bytes": 649
+}

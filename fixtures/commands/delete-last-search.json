@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/jobsearch/last-offer-search/delete-last-offer-search.xhtml",
+    "content_type": "application/x-www-form-urlencoded",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "idSearch",
+        "Ejemplo"
+      ]
+    ],
+    "body": "idSearch=%3Credacted%3E"
+  },
+  "error": null
+}

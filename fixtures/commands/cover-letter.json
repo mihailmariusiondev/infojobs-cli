@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "id": "cccccccccccccccccccccccccccccc",
+    "name": "Ejemplo",
+    "text": "Me interesa contribuir al equipo del museo."
+  },
+  "error": null
+}

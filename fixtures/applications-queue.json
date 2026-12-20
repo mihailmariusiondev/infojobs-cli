@@ -1,0 +1,5 @@
+{
+  "request": {"method": "GET", "path": "/candidate/applications/list.xhtml"},
+  "response": {"status": 302, "locationPath": "/lavelada"},
+  "bodyCaptured": false
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": "<!doctype html><html lang=\"es\"><head><title>Página de ejemplo</title></head><body><main><h1>Settings personalized ads</h1><form method=\"post\" action=\"/candidate/settings/settings-privacy/update-personalized-ads.xhtml\"><input name=\"cSegmentado\" value=\"\"><input name=\"xsrfa\" value=\"\"></form></main></body></html>",
+  "error": null
+}

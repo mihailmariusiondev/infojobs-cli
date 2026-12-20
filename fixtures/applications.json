@@ -1,0 +1,5 @@
+{
+  "http": 200,
+  "kind": "html_body",
+  "body": "<!doctype html><html lang=\"es\"><head><title>Candidaturas de ejemplo</title></head><body><div id=\"applications-container\"><ul id=\"application-list\">\n<li id=\"inscription-1\"><div class=\"item\"><a id=\"link-nombre-oferta-1\" href=\"/candidate/applications/list-events.xhtml?id_public=synthetic-1\">Guía de museo</a><a id=\"link-nombre-empresa-1\">Museo Ejemplo</a><ul class=\"list-inline\"><li><span>Hace 2d</span></li><li><span>Inscrito</span></li><li><span>CV leído</span></li></ul></div></li>\n<li id=\"inscription-2\"><div class=\"item\"><a id=\"link-nombre-oferta-2\" href=\"/candidate/applications/list-events.xhtml?id_public=synthetic-2\">Técnico de archivo</a><a id=\"link-nombre-empresa-2\">Archivo Imaginario</a><ul class=\"list-inline\"><li><span>Hace 4d</span></li><li><span>Inscrito</span></li></ul></div></li>\n</ul></div><a id=\"pageNext\" onclick=\"navigate('pag=2')\">Siguiente</a></body></html>"
+}

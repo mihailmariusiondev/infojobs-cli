@@ -1,0 +1,9 @@
+{
+  "http": null,
+  "kind": "request_preview",
+  "method": "DELETE",
+  "path": "/2/cover-letter/{coverLetterId}",
+  "fields": [],
+  "response_status": "sin respuesta: no ejecutado por regla",
+  "expected_output_kind": "preview"
+}

@@ -1,0 +1,140 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "preview",
+  "exit_code": 0,
+  "data": {
+    "dry_run": true,
+    "method": "POST",
+    "url": "https://www.infojobs.net/candidate/cv/cv-edit/personal-data-run.xhtml",
+    "content_type": "multipart/form-data",
+    "encoding": "iso-8859-15",
+    "fields": [
+      [
+        "sNomFitxerFoto",
+        ""
+      ],
+      [
+        "sCodiCV",
+        "cccccccccccccccccccccccccccccc"
+      ],
+      [
+        "iPrivacidad",
+        "0"
+      ],
+      [
+        "bEsborrarFoto",
+        "0"
+      ],
+      [
+        "photoFile",
+        "0"
+      ],
+      [
+        "socialOrigin",
+        ""
+      ],
+      [
+        "redirect",
+        ""
+      ],
+      [
+        "name",
+        "Alex"
+      ],
+      [
+        "surname1",
+        "Example"
+      ],
+      [
+        "surname2",
+        "Fiction"
+      ],
+      [
+        "birthDateday",
+        "12"
+      ],
+      [
+        "birthDatemonth",
+        "3"
+      ],
+      [
+        "birthDateyear",
+        "1994"
+      ],
+      [
+        "gender",
+        "0"
+      ],
+      [
+        "paises",
+        "1"
+      ],
+      [
+        "cp",
+        "28001"
+      ],
+      [
+        "provinciasHidden",
+        "28"
+      ],
+      [
+        "poblaciones",
+        "28079"
+      ],
+      [
+        "poblacionHidden",
+        "28079"
+      ],
+      [
+        "ineCode",
+        "28079"
+      ],
+      [
+        "longitud",
+        ""
+      ],
+      [
+        "latitud",
+        ""
+      ],
+      [
+        "address",
+        "Calle Demostración 1"
+      ],
+      [
+        "phone1",
+        "000000000"
+      ],
+      [
+        "mainPhone",
+        "1"
+      ],
+      [
+        "phone2",
+        ""
+      ],
+      [
+        "phone3",
+        ""
+      ],
+      [
+        "url0",
+        "https://example.invalid/alex"
+      ],
+      [
+        "url1",
+        ""
+      ],
+      [
+        "codeCV",
+        "cccccccccccccccccccccccccccccc"
+      ],
+      [
+        "xsrfa",
+        "<redacted>"
+      ]
+    ]
+  },
+  "error": null
+}

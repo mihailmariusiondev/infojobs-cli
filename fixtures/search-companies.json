@@ -1,0 +1,7 @@
+{
+  "http": 200,
+  "kind": "json_body",
+  "body": {
+    "companies": []
+  }
+}

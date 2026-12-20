@@ -1,0 +1,16 @@
+{
+  "kind": "static evidence: consent gate of offers with shouldAskConsent true",
+  "sources": {
+    "bundle": "GET https://www.infojobs.net/static/candidate-application-index-AA192202C932E4520CBE74376DBA0AF3.js (public asset, fetched 28/11/2026)",
+    "forms": "apply form HTML saved by `questions` for several offers with a consent gate; inputs identical to offers without one"
+  },
+  "bundle_excerpt": "var acceptedGDPR=!1;function acceptGdprForOffer(o){$.ajax({type:\"POST\",url:\"/candidate/consent-gdpr/accept.xhtml\",data:{offerCode:o},success:function(o){restoreSubmitButton(),acceptedGDPR=!0,closeGdprModal()},error:function(o){closeGdprModal()}})}function hasConsentAcceptedForOffer(o,e){acceptedGDPR=!1,e?openGdprModal():$.ajax({type:\"GET\",url:\"/candidate/consent-gdpr/has-consent-accepted.xhtml?offerCode=\"+o,success:function(o){if(!jQuery.parseJSON(o))return openGdprModal(),!1;restoreSubmitButton()},error:function(o){openGdprModal()}})}function goBack(){var o=new URLSearchParams(window.location.search).get(\"id_oferta\");Boolean(o)?window.location.href=\"/view-offer?id_oferta=\"+o:window.history.back()}function closeGdprModal(){$(\"#modal\").modalWindow.closeModalWindow()}function openGdprModal(){$(\"#link-applicationConsent\").click()}function restoreSubmitButton(){var o=document.getElementById(\"botonEnviar\");o.setAttribute(\"type\",\"submit\"),o.setAttribute(\"onClick\",\"xt_click(this,'C',infojobs.pageConfig.getXitiPortalLevelTwo(),'ca_confirm_apply','A');\")}$(document).ready(function(){window.addEventListener(\"close-modal\",function(){acceptedGDPR||goBack()},!1)});",
+  "form_button": "<button id=\"botonEnviar\" type=\"button\" class=\"btn btn-primary margin-top\" onclick=\"hasConsentAcceptedForOffer(&#39;[offer-code]&#39;,false);\" data-tracking=\"adapplication\" value=\"Confirma tu inscripción\">Confirma tu inscripción</button>",
+  "consent_modal": "<span id=\"legal-warning\">Acepto que mi CV sea añadido a la base de datos de [company] de conformidad con la</span>\n\t\t\t\t<a href=\"/privacy-policy/offer-application-first-level.xhtml?offerCode=[offer-code]&amp;dgv=[redacted]\" target=\"_blank\">Información básica de Protección de Datos</a>\n\t\t\t</div>\n\t\t\t<br clear=\"both\" />\n\t\t\t<div>\n\t\t\t\t<button id=\"btn-enviar\" class=\"btn btn-primary\" type=\"submit\" onclick=\"acceptGdprForOffer(&#39;[offer-code]&#39;)\" data-track-properties=\"{&quot;section&quot;:&quot;candidate&quot;}\" data-track=\"Application Consent Accept Clicked\">Acepto</button>",
+  "native_sequence": [
+    "click #botonEnviar (type=button) -> GET /candidate/consent-gdpr/has-consent-accepted.xhtml?offerCode=CODE (XHR, JSON boolean); second argument true skips the check",
+    "false -> modal; Acepto -> POST /candidate/consent-gdpr/accept.xhtml, body offerCode=CODE (XHR, urlencoded)",
+    "success -> #botonEnviar becomes type=submit; the next click posts the unchanged form to /candidate/application/apply.xhtml"
+  ],
+  "respuesta": "sin respuesta: no ejecutado por regla"
+}

@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "provinces": [
+      {
+        "apiKey": "<redacted>",
+        "areaSugeridor": 0,
+        "codigoAlfanumerico": "<redacted>",
+        "codigoINE": "<redacted>",
+        "groupBy": 0,
+        "id": 0,
+        "idComunidad": 0,
+        "key": "<redacted>",
+        "latitud": 0.0,
+        "longitud": 0.0,
+        "orden": 0,
+        "order": 0,
+        "padre": 0,
+        "parent": 0,
+        "partURL": "<redacted>",
+        "seleccionable": true,
+        "valor": "<redacted>",
+        "value": "<redacted>",
+        "zona": 0
+      }
+    ]
+  },
+  "error": null
+}

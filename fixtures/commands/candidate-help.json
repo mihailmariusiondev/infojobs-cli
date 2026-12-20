@@ -1,0 +1,11 @@
+{
+  "schema_version": 2,
+  "ok": true,
+  "outcome": "ok",
+  "exit_code": 0,
+  "data": {
+    "http": 301,
+    "location": "https://ayuda.infojobs.net/"
+  },
+  "error": null
+}

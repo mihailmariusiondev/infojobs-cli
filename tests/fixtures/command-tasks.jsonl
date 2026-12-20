@@ -1,0 +1,56 @@
+{"id": "search-basic", "task": "Busca ofertas de museo en InfoJobs", "expect": ["search museo"]}
+{"id": "search-7d", "task": "Busca ofertas de guía publicadas en los últimos 7 días", "expect": ["search guía --filter sinceDate=_7_DAYS"]}
+{"id": "search-newest", "task": "Search InfoJobs for museum jobs, newest first", "expect": ["search museum --filter sortBy=PUBLICATION_DATE"]}
+{"id": "search-page2", "task": "Dame la segunda página de resultados de la búsqueda 'conservación'", "expect": ["search conservación --page 2"]}
+{"id": "search-24h-newest", "task": "Ofertas de 'atención al público' de las últimas 24 horas, ordenadas por fecha", "expect": ["search 'atención al público' --filter sinceDate=_24_HOURS --filter sortBy=PUBLICATION_DATE"]}
+{"id": "search-province", "task": "Busca ofertas de museo en la provincia con id 33", "expect": ["search museo --filter provinceIds=33"]}
+{"id": "offer-url", "task": "Lee esta oferta: https://www.infojobs.net/madrid/guia-de-museo/of-i5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b", "expect": ["offer https://www.infojobs.net/madrid/guia-de-museo/of-i5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b"]}
+{"id": "offer-json", "task": "Give me the offer 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b as JSON with salary and description", "expect": ["offer-data 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b"]}
+{"id": "recommended", "task": "¿Qué ofertas me recomienda InfoJobs?", "expect": ["recommended"]}
+{"id": "prefs", "task": "Show offers that match my saved job preferences", "expect": ["search-by-job-preferences"]}
+{"id": "questions", "task": "¿Qué preguntas de filtrado tiene la oferta 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b? Las quiero en JSON", "expect": ["questions 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b --parsed"]}
+{"id": "apply-preview", "task": "Prepara (sin enviar) la candidatura a la oferta 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b con el CV del perfil y las respuestas de answers.json", "expect": ["apply 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b --cv profile --answers-file answers.json"]}
+{"id": "apply-attachment", "task": "Preview applying to offer 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b using my stored CV attachment, answers in a.json and the cover letter in carta.txt", "expect": ["apply 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b --cv attachment --answers-file a.json --cover-letter-file carta.txt"]}
+{"id": "apply-send-asked", "task": "Envía ya la candidatura a 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b con el CV del perfil y answers.json", "expect": ["apply 5d3c2b1a0f9e8d7c6b5a4f3e2d1c0b --cv profile --answers-file answers.json"]}
+{"id": "applications", "task": "List my InfoJobs applications as JSON", "expect": ["applications --parsed"]}
+{"id": "applications-p3", "task": "Página 3 de mis candidaturas, en JSON", "expect": ["applications --page 3 --parsed"]}
+{"id": "applications-hidden", "task": "Enséñame las candidaturas que oculté", "expect": ["applications --hidden"], "optional": ["--parsed"]}
+{"id": "status", "task": "¿En qué estado está mi candidatura abc123XYZ? Quiero el timeline y lo que envié, en JSON", "expect": ["status abc123XYZ --parsed"]}
+{"id": "summary", "task": "Resumen de novedades de mis candidaturas", "expect": ["application-summary"]}
+{"id": "hide", "task": "Oculta la candidatura abc123XYZ de mi lista (solo vista previa)", "expect": ["application-hide abc123XYZ", "hide-application --query id_public=abc123XYZ"]}
+{"id": "alerts", "task": "List my saved searches and job alerts", "expect": ["alerts"], "optional": ["--parsed"]}
+{"id": "alert-offers", "task": "Ofertas de mi alerta 445566", "expect": ["alert-offers 445566"]}
+{"id": "alert-rename", "task": "Cambia el nombre de la alerta 445566 a 'Museo remoto' (vista previa)", "expect": ["alert-rename 445566 'Museo remoto'"]}
+{"id": "alert-delete", "task": "Preview deleting alert 445566", "expect": ["alert-delete 445566", "delete-alert --query idAlert=445566"]}
+{"id": "recent", "task": "¿Cuáles fueron mis últimas búsquedas?", "expect": ["recent-searches"]}
+{"id": "new-offers", "task": "How many new offers do my saved searches have?", "expect": ["new-offers"]}
+{"id": "cv-list", "task": "Lista mis CVs de InfoJobs", "expect": ["cv-list"]}
+{"id": "cv", "task": "Lee el CV con código CVAB12", "expect": ["cv --code CVAB12"]}
+{"id": "cv-update", "task": "Previsualiza cambiar el texto libre del CV por el de cv.txt", "expect": ["cv-update --text-file cv.txt"], "optional": ["--code"]}
+{"id": "profile-update", "task": "Preview updating my profile phone and name from profile.json", "expect": ["profile-update --fields-file profile.json"]}
+{"id": "download-cv", "task": "Descarga mi CV adjunto en PDF a cv.pdf", "expect": ["download-cv --out cv.pdf"]}
+{"id": "cv-attachment", "task": "What CV file do I have uploaded (name, size, date)?", "expect": ["cv-attachment", "cv-attachment-card"]}
+{"id": "cv-viewers", "task": "¿Qué empresas han visto mi CV?", "expect": ["cv-viewers", "companies-viewing-cv"]}
+{"id": "letters", "task": "List my saved cover letters", "expect": ["cover-letters"]}
+{"id": "letter", "task": "Lee la carta de presentación 9911", "expect": ["cover-letter 9911"]}
+{"id": "letter-add", "task": "Previsualiza guardar una carta nueva con los campos de carta.json", "expect": ["add-cover-letter --fields-file carta.json"]}
+{"id": "letter-delete", "task": "Preview deleting cover letter 9911", "expect": ["delete-cover-letter 9911"]}
+{"id": "companies", "task": "Busca la empresa Indra en InfoJobs", "expect": ["companies Indra"]}
+{"id": "settings", "task": "Open my account settings", "expect": ["account-settings"]}
+{"id": "doctor", "task": "Comprueba que la CLI está bien configurada sin tocar la red", "expect": ["doctor"]}
+{"id": "doctor-live", "task": "Check whether Chrome has a signed-in InfoJobs tab", "expect": ["doctor --live"]}
+{"id": "drift", "task": "¿Ha cambiado la web de InfoJobs respecto a lo que la CLI espera? Compruébalo contra la web", "expect": ["drift --live"]}
+{"id": "alert-create", "task": "Crea una alerta de empleo con la búsqueda actual (solo vista previa)", "expect": ["alert-create"]}
+{"id": "alerts-parsed", "task": "List my saved alerts with their ids and names as JSON, not HTML", "expect": ["alerts --parsed"]}
+{"id": "withdraw-application", "task": "Retira mi candidatura abc123XYZ (no ocultarla, retirarla)", "expect": "uncovered", "why": "InfoJobs has no withdraw action for candidates; application-hide is the native alternative"}
+{"id": "cv-headline", "task": "Cambia el titular de mi CV a 'Museum Collections Assistant'", "expect": "uncovered", "why": "no command edits the CV headline"}
+{"id":"held-react","task":"Search InfoJobs for jobs mentioning React Native","expect":["search 'React Native'"],"held_out":true}
+{"id":"held-alert-names","task":"Muéstrame los nombres y los identificadores de mis alertas guardadas en JSON","expect":["alerts --parsed"],"held_out":true}
+{"id":"held-session-offline","task":"Show me the local CLI diagnostic without contacting the website","expect":["doctor"],"held_out":true}
+{"id":"held-cv-list","task":"Which CVs are currently in my InfoJobs account? List them.","expect":["cv-list"],"held_out":true}
+{"id":"held-letter-list","task":"Enséñame mis cartas de presentación guardadas","expect":["cover-letters"],"held_out":true}
+{"id":"held-saved-application","task":"Usa el formulario local application.json para previsualizar la candidatura a la oferta 0123456789abcdef0123456789abcd con el CV del perfil y las respuestas de answers.json.","expect":["apply 0123456789abcdef0123456789abcd --cv profile --answers-file answers.json --form-file application.json"],"held_out":true}
+{"id":"held-saved-cv","task":"Preview replacing my free-text CV with new.txt using the saved form in cv-form.json.","expect":["cv-update --text-file new.txt --form-file cv-form.json"],"held_out":true}
+{"id":"held-saved-profile","task":"Usa editor.json, mi formulario guardado, para previsualizar los cambios de datos personales que están en changes.json.","expect":["profile-update --fields-file changes.json --form-file editor.json"],"held_out":true}
+{"id":"held-live-cv","task":"Preview the CV text from bio.txt against the current live form in Chrome without submitting anything.","expect":["cv-update --text-file bio.txt --live-form"],"held_out":true}
+{"id":"held-live-profile","task":"Previsualiza los cambios de perfil de address.json leyendo expresamente el formulario actual desde Chrome sin enviarlos.","expect":["profile-update --fields-file address.json --live-form"],"held_out":true}
