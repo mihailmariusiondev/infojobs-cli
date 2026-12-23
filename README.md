@@ -97,7 +97,7 @@ Find offers:
 Apply:
   questions [--search-id SEARCH_ID] [--page PAGE] [--sort-by SORT_BY] [--parsed] OFFER_CODE
       Read the offer's screening questions (--parsed: JSON with field ids and options).
-  apply [--search-id SEARCH_ID] [--page PAGE] [--sort-by SORT_BY] [--form-file FORM_FILE | --live-form] [--dry-run | --send] [--answers-file ANSWERS_FILE] [--cover-letter-file COVER_LETTER_FILE] --cv {profile,attachment} OFFER_CODE
+  apply [--search-id SEARCH_ID] [--page PAGE] [--sort-by SORT_BY] [--form-file FORM_FILE | --live-form] [--dry-run | --send] [--answers-file ANSWERS_FILE] [--cover-letter-file COVER_LETTER_FILE] --cv {profile,attachment} [--cv-code CODE] OFFER_CODE
       Preview an application (default) or, with --send, send one the user approved. --answers-file: JSON {field id: option id or text}.
 
 Track applications:

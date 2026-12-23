@@ -347,7 +347,7 @@ def application_fields(args, answers, letter):
     gate = pages.consent_gate(node)
     if gate and gate[0] != args.id:
         raise Failure("application_form_offer_mismatch")
-    return pages.apply_fields(node, answers, letter, attachment_id(args.cv)), gate
+    return pages.apply_fields(node, answers, letter, attachment_id(args.cv), args.cv_code), gate
 
 
 def consent_preview(gate, referrer):
@@ -433,7 +433,7 @@ def apply(args):
         gate = pages.consent_gate(node)
         if gate and gate[0] != args.id:
             raise Failure("application_form_offer_mismatch")
-        fields = pages.apply_fields(node, answers, letter, str(attachment) if args.cv == "attachment" else "")
+        fields = pages.apply_fields(node, answers, letter, str(attachment) if args.cv == "attachment" else "", args.cv_code)
         data = preview(APPLY_POST, fields)
         data["form_file"] = str(path)
         if gate:
@@ -443,7 +443,7 @@ def apply(args):
             "note": None if letter is not None else "textoCartaElegir repeats the form's preselected saved letter, as the "
                     "native submit does; the site ignores it unless opcionCarta is carta_elegir (timeline: 'Sin carta de presentación')",
         }
-        data["cv"] = {"mode": args.cv, "stored_attachment": {
+        data["cv"] = {"mode": args.cv, "code": dict(fields).get("sCodigoCv"), "stored_attachment": {
             key: stored.get(key) for key in ("fileName", "sizeInBytes", "createdAt")} if attachment else None}
         return data
 
@@ -906,6 +906,8 @@ def main():
             sub.add_argument("--answers-file", help="JSON object of field names to option IDs or text. Required with --send")
             sub.add_argument("--cover-letter-file", help="UTF-8 text for a new cover letter")
             sub.add_argument("--cv", choices=["profile", "attachment"], required=True, help="Send the portal CV (profile) or the stored attachment")
+            sub.add_argument("--cv-code", metavar="CODE", type=validate_id,
+                             help="Which portal CV to send when the account has several (`cvCode` in cv-list; default: the one the form preselects)")
 
     for route in INVENTORY["endpoints"]:
         if "representation" not in route:

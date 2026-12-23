@@ -168,7 +168,7 @@ def application_detail(html):
     }
 
 
-def apply_fields(form_node, answers, letter, attachment_id):
+def apply_fields(form_node, answers, letter, attachment_id, cv_code=None):
     questions = screening(form_node)
     expected = {question["field"] for question in questions}
     if not isinstance(answers, dict) or answers.keys() != expected:
@@ -180,10 +180,15 @@ def apply_fields(form_node, answers, letter, attachment_id):
         if "options" in question and value not in {option["value"] for option in question["options"]}:
             raise Failure("unknown_screening_option", 2)
 
+    # The form shows this list only when the account has several CVs.
+    offered = [option.get("value") for option in form_node.select('select[name="sCodigoCv"] option')]
+    if cv_code and cv_code not in offered:
+        raise Failure("cv_code_not_in_application_form", 2, data={"offered": offered})
+
     letter_mode = "carta_crear" if letter is not None else "nocarta"
     hidden_selected_letter = form_node.select_one('input[id^="text-"]')
     fields = []
-    for node in form_node.select("input[name],textarea[name]"):
+    for node in form_node.select('input[name],select[name="sCodigoCv"],textarea[name]'):
         name = node["name"]
         kind = node.get("type")
         if kind == "checkbox" or node.has_attr("disabled"):
@@ -202,6 +207,13 @@ def apply_fields(form_node, answers, letter, attachment_id):
             value = attachment_id or ""
         elif name == "personalCvCount":
             value = "1" if attachment_id else "0"
+        elif node.name == "select":
+            option = node.select_one("option[selected]") or node.select_one("option")
+            if option is None:
+                continue
+            value = cv_code or option.get("value")
+            if not value:
+                raise Failure("application_form_changed")
         elif name == "textoCartaCrear":
             value = letter or ""
         elif name == "textoCartaElegir":

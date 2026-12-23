@@ -421,6 +421,24 @@ def test_synthetic_application_form_previews_without_network(cli, capsys, monkey
     assert answers.items() <= dict(result["data"]["fields"]).items()
 
 
+def test_application_sends_the_chosen_cv_or_the_preselected_one(cli, capsys, monkeypatch, tmp_path):
+    choice = '<select name="sCodigoCv"><option value="cv-main">Main</option><option value="cv-second">Second</option></select>' \
+             '<select name="preg_9"><option value="a">A</option></select></form>'
+    form_file = tmp_path / "application.json"
+    form_file.write_text(json.dumps({"html": APPLY_FORM_HTML.replace("</form>", choice)}))
+    argv = ["apply", OFFER, "--cv", "profile", "--form-file", str(form_file)]
+    for extra, sent in ([], "cv-main"), (["--cv-code", "cv-second"], "cv-second"):
+        code, result = run(cli, capsys, monkeypatch, *argv, *extra)
+        assert code == 0 and [v for k, v in result["data"]["fields"] if k == "sCodigoCv"] == [sent] == [result["data"]["cv"]["code"]]
+        assert "preg_9" not in dict(result["data"]["fields"])  # any other list is never answered silently
+    code, result = run(cli, capsys, monkeypatch, *argv, "--cv-code", "cv-other")
+    assert (code, result["error"]["code"]) == (2, "cv_code_not_in_application_form")
+    form_file.write_text(json.dumps({"html": APPLY_FORM_HTML}))  # one CV: no list in the form
+    assert run(cli, capsys, monkeypatch, *argv, "--cv-code", "cv-second")[0] == 2
+    code, result = run(cli, capsys, monkeypatch, *argv)
+    assert code == 0 and result["data"]["cv"]["code"] is None
+
+
 def test_drift_offline_checks_fixtures(cli, capsys, monkeypatch):
     code, env = run(cli, capsys, monkeypatch, "drift")
     assert code == 0 and env["ok"] and cli.calls == []
