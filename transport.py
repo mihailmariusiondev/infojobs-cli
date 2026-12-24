@@ -603,7 +603,7 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
             raise Failure("write_unverified", 4)
         lapse_failure(reply.headers.get("location"), status)
         raise Failure("redirect_unexpected", 4, http=status)
-    if write and (status >= 500 or status == 408):
+    if write and (status >= 500 or status in (304, 408)):
         raise Failure("write_unverified", 4, http=status)
     if write:
         WRITES[path] = "landed" if 200 <= status < 300 else "rejected"

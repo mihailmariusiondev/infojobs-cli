@@ -935,7 +935,7 @@ def test_conflicting_form_modes_are_usage_errors(cli, capsys, monkeypatch, optio
     assert code == 2 and env["error"]["code"] == "usage" and cli.calls == []
 
 
-@pytest.mark.parametrize("status,happened", [(200, True), (503, "unknown")])
+@pytest.mark.parametrize("status,happened", [(200, True), (304, "unknown"), (503, "unknown")])
 def test_write_receipt_states_never_retry(cli, status, happened):
     t = cli.transport
     cli.reply = lambda *_: {"status": status, "kind": "basic", "body": "{}", "challenge": False}
