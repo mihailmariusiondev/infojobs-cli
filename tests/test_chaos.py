@@ -85,6 +85,22 @@ def test_an_of_i_token_reads_the_offer_and_a_cut_one_is_a_usage_error(cli, capsy
     assert (code, env["error"]["code"], len(calls)) == (2, "invalid_id", sent)
 
 
+@pytest.mark.parametrize("argv", [["offer-data", "TOKEN"], ["questions", "TOKEN", "--parsed"], ["apply", "TOKEN", "--cv", "profile", "--dry-run"], ["apply", OFFER, "--cv", "profile", "--cv-code", "a/b"]],
+                         ids=["offer-data", "questions", "apply", "cv-code"])
+@pytest.mark.parametrize("token", ["of-i" + OFFER[:-1], "i" + OFFER[:-1], "i" + OFFER + "0", "of-" + OFFER])
+def test_a_bad_id_is_a_usage_envelope_in_every_command(cli, capsys, monkeypatch, argv, token):
+    calls = http_calls(cli, monkeypatch, {})
+    code, env = run(cli, capsys, monkeypatch, *[token if word == "TOKEN" else word for word in argv])
+    assert (code, env["exit_code"], env["error"]["code"], env["error"]["write_happened"], calls) == (2, 2, "invalid_id", False, [])
+
+
+def test_an_offer_url_with_a_cut_token_is_refused_before_any_request(cli, capsys, monkeypatch):
+    calls = http_calls(cli, monkeypatch, {})
+    for token in (OFFER[:-1], OFFER + "0"):
+        code, env = run(cli, capsys, monkeypatch, "offer", "https://www.infojobs.net/sample/offer/of-i" + token)
+        assert (code, env["error"]["code"], calls) == (2, "invalid_offer_url", [])
+
+
 def gated_apply(cli, monkeypatch, tmp_path, onclick, consent_reply):
     html = APPLY_FORM_HTML.replace('<input name="xsrfa"', f'<button id="botonEnviar" onclick="{onclick}">Enviar</button><input name="xsrfa"')
     monkeypatch.setitem(FORM_COMMANDS, "apply", (html, *FORM_COMMANDS["apply"][1:]))

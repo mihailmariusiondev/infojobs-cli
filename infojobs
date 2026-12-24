@@ -145,7 +145,7 @@ def validate_id(value):
 def offer_code(value):
     """Offer URLs end in "of-i" + the 30-hex code the endpoints take; accept the token with or without its prefix."""
     token = re.fullmatch(r"(?:of-)?i([a-f0-9]{30})", validate_id(value))
-    if value.startswith("of-") and not token:  # a cut token: the site would answer 404, read as a closed offer
+    if not token and re.match(r"of-|i[a-f0-9]+$", value):  # a cut token: the site would answer 404, read as a closed offer
         raise Failure("invalid_id", 2)
     return token[1] if token else value
 
@@ -172,7 +172,7 @@ def search(args):
 def offer(args):
     url = urlsplit(args.url)
     if (
-        not re.fullmatch(r"/[^/?#]+/[^/?#]+/of-i[a-f0-9]+", url.path)
+        not re.fullmatch(r"/[^/?#]+/[^/?#]+/of-i[a-f0-9]{30}", url.path)
         or url.netloc not in {"", "www.infojobs.net"}
         or url.scheme not in {"", "https"}
         or (url.scheme and not url.netloc)
@@ -992,7 +992,11 @@ def main():
                   "InfoJobs route; each has --help:\n" + "\n".join("  " + n.ljust(width) + commands_help[n] for n in advanced))
             return 0
     PARSING.update(parser=parser, argv=argv)
-    args = parser.parse_args(argv)
+    try:
+        args = parser.parse_args(argv)
+    except Failure as exc:  # an id its own argument type refuses
+        print(json.dumps(envelope(exc.code, failure={"code": exc.error}), indent=2))
+        return exc.code
     if (getattr(args, "send", False) or getattr(args, "commit", False)) and (args.form_file or args.live_form):
         parser.error("--form-file and --live-form are preview-only options")
     output = invoke(args)

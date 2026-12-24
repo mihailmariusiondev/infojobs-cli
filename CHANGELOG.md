@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Every command that takes an offer code accepts the whole `of-i…` token of an offer URL, as the help says. It was sent as typed, and an open offer came back as `offer_closed` or `drift`. A cut token is `invalid_id` (exit 2) before any request.
+- Every command that takes an offer code accepts the whole `of-i…` token of an offer URL, as the help says. It was sent as typed, and an open offer came back as `offer_closed` or `drift`. A cut token is `invalid_id` (exit 2) before any request, in the JSON envelope for every command (`questions`, `apply` and `--cv-code` printed a traceback), and `offer` refuses a URL whose token is not 30 hex characters.
 
 - `apply --cv-code CODE` picks which portal CV goes with the application when the account has several (`cv-list` shows the codes); a code the form does not offer stops before sending. Without the flag, the CV the form preselects is sent: its list was dropped from the request before. The preview shows the choice in `cv.code`.
 
