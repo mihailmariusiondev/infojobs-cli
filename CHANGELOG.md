@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A 403 or 429 whose page was cut half-way starts the cool-down like a whole one: it was a retryable network error, and the next request went out at once.
 - Errors say what to do: a 404 or 410 is no longer retryable, a closed or already applied offer no longer asks to fix the arguments, and a missing login says when the credentials are not set in the process.
 - The CV experience commands name their argument `CV_CODE` and refuse the numeric `id` of `cv-list`, which InfoJobs answers with a 404. `cv` without `--code` reads the only CV.
 - The help of the cover letter commands says that `--confirm` sends. `doctor` gives `next_command`.

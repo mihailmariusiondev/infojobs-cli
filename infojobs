@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@37319a9a7b5d2a4323831fc526bb3875e81804bd"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@365f4ac0a2cd0b4c98e7f1dd56e2ba4d01548711"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
