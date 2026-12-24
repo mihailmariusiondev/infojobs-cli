@@ -49,7 +49,7 @@ infojobs alerts --parsed
 infojobs cv-list
 ```
 
-`OFFER_CODE` comes from search results or the `of-i…` token in an offer link. `applications --parsed` gives each application's ID, title, company and statuses. Use `--page` while `next_page` is set. `status --parsed` gives the event timeline, CV, cover letter and screening answers.
+`OFFER_CODE` comes from search results or the `of-i…` token in an offer link. `applications --parsed` gives each application's ID, title, company and statuses. `search`, `applications --parsed` and `alerts --parsed` always carry `truncated` and `next_cursor` (null when nothing is left); pass it to `--cursor` (the same as `--page`) for the next page. A command whose `data` is a list (`cv-list`, `cover-letters`) has both beside `data`. `status --parsed` gives the event timeline, CV, cover letter and screening answers.
 
 `apply`, `cv-update` and `profile-update` preview offline by default. Supply `--form-file PATH` or use the last saved form. `--live-form` reads and saves a fresh local snapshot. Changes require `apply --send` or `cv-update` / `profile-update --commit`. Other write commands only preview, including hiding applications and changing alerts or cover letters. Screening answers are a JSON object keyed by field IDs from `questions --parsed`. The form encoding is ISO-8859-15. The preview shows the encoded text.
 
@@ -172,7 +172,7 @@ Setup:
 Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.
 Use --live-form to read the current form and save it locally. --dry-run is optional.
 Only apply --send, CV/profile --commit and the endpoint commands that take --confirm execute (docs/COVERAGE.md); the rest are preview-only.
-Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).
+Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked, 6 sent but unconfirmed).
 
 Advanced: `infojobs api --help` lists the 75 endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`.
 ```
@@ -277,10 +277,11 @@ Each command prints a JSON envelope with `schema_version`, `ok`, `outcome`, `exi
 | 1 | `failed` | Local failure or public bundle drift |
 | 2 | `usage` | Invalid arguments or unsupported operation |
 | 3 | `session` | InfoJobs session unavailable (sign-in failed or credentials missing) |
-| 4 | `upstream`, `drift`, `write_unverified` | Site response changed, request failed, or write confirmation was missing |
-| 5 | `blocked` | Rate limit, challenge or waiting room |
+| 4 | `upstream`, `drift` | Site response changed or request failed |
+| 5 | `blocked` | Rate limit, challenge or waiting room on a read, or a cool-down that was already running (nothing was sent) |
+| 6 | `unconfirmed` | A write was sent and got no plain yes or no: a cut connection, a 5xx, a block or challenge on the write itself, or a read-back that does not show it. It may have landed |
 
-On error, `error.write_happened` is `true` for a confirmed write, `false` when no write landed, or `null` when the result is unknown. Check the account before retrying an unknown write.
+On error, `error.write_happened` is `true` for a confirmed write, `false` when no write landed, or `"unknown"` with exit 6 (`error.code` is then `upstream` and `error.message` names the cause). `next_step` gives the read that settles it; never resend an unknown write without it.
 
 ## Offline checks
 

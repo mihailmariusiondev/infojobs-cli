@@ -19,8 +19,8 @@ def happened(stages, code):
     return cli.envelope(code, failure={"code": "x"})["error"]
 e = happened({}, 3); assert e["write_happened"] is False and e["retryable"] is True
 e = happened({t.CONSENT_ACCEPT: "landed", t.APPLY_POST: "rejected"}, 4); assert e["write_happened"] is True and not e["retryable"]
-e = happened({t.CV_UPDATE: "sent"}, 4); assert e["write_happened"] is None and not e["retryable"]
-assert cli.envelope(4, failure={"code": "write_unverified"})["outcome"] == "write_unverified"
+e = happened({t.CV_UPDATE: "sent"}, 4); assert e["write_happened"] == "unknown" and e["code"] == "upstream" and not e["retryable"]
+assert cli.envelope(4, failure={"code": "write_unverified"})["exit_code"] == 6
 PY
 python3 scripts/coverage.py --check || fail=1
 ./infojobs drift >/dev/null || { echo "FAIL drift"; fail=1; }

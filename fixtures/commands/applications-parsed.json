@@ -26,6 +26,8 @@
       }
     ],
     "next_page": 2,
+    "truncated": true,
+    "next_cursor": "2",
     "empty_message": null
   },
   "error": null,

@@ -19,7 +19,7 @@ infojobs alerts --parsed
 infojobs cv-list
 ```
 
-Read screening questions before preparing an application. Use the actual field IDs and option values in the answers file. Fetch more application pages while `next_page` is set. A filter may exclude offers whose employer omitted that field.
+Read screening questions before preparing an application. Use the actual field IDs and option values in the answers file. Fetch more search or application pages while `truncated` is true: `--cursor` takes `next_cursor`. A filter may exclude offers whose employer omitted that field.
 
 Use `--form-file PATH` for a local preview or `--live-form` to read and save a form for later previews. Let the user review the exact preview and explicitly approve the write before using `apply --send` or `--commit` with `cv-update` or `profile-update`. Endpoint commands that list `--confirm` in their `--help` (cover letters, CV experiences, privacy forms, an alert's name) send once with `--confirm` after the same approval; the rest, and credentials, account closure and sign-out, only preview (`docs/COVERAGE.md`). If a result says a write may have happened, read back the current state before retrying.
 
@@ -28,7 +28,7 @@ Read the JSON envelope's `ok`, `outcome`, `exit_code`, and `error.next_step`. Us
 ## Traps
 
 - Pipes: `set -o pipefail` first, or the exit code you see is the pipe's, not the CLI's. Never `| head -c N` on JSON (it cuts the envelope mid-object): use `--json | jq '...'` or the limit flag (`--page N`; there is no `--limit`).
-- Exit codes: 0 ok or preview, 1 local failure, 2 usage (fix the arguments), 3 not logged in or session expired, 4 upstream failed or response drift (`write_unverified`: a write may have landed, read it back, never resend), 5 blocked or cool-down (stop and report, never loop). Read `ok`, `outcome`, `exit_code` and the `next_step` hint of the JSON envelope, not the message text.
+- Exit codes: 0 ok or preview, 1 local failure, 2 usage (fix the arguments), 3 not logged in or session expired, 4 upstream failed or response drift, 5 blocked or cool-down (stop and report, never loop), 6 a write was sent but not confirmed, a block or challenge on the write itself included (`write_happened: "unknown"`: it may have landed, read it back with the command in `next_step`, never resend). Read `ok`, `outcome`, `exit_code` and the `next_step` hint of the JSON envelope, not the message text.
 - Filters are KEY=VALUE pairs, not flags: `infojobs search angular --filter sinceDate=_7_DAYS --page 1`. `infojobs offer-data OFFER_CODE` reads an offer as JSON, `infojobs offer OFFER_URL` as HTML.
 - Writes: `--confirm` is accepted everywhere a write sends (`apply --confirm` = `--send`, `cv-update --confirm` = `--commit`): `infojobs apply OFFER_CODE --cv profile --dry-run` previews (`--cv profile|attachment` is required; with several CVs in the account, `--cv-code CODE` from `cv-list` picks one, else the form's preselected one goes), `--send` sends (only an approved text); `cv-update` and `profile-update` take `--dry-run` or `--commit`. `--parsed` turns `applications`, `status` and `alerts` into JSON.
-- `apply --send` that ends in `bot_wall`: the site refused the final POST with its browser check although reads pass, and the application may not have arrived. Do not resend: read `candidate.applied` in `offer-data`, then have the user apply on the offer's page.
+- `apply --send` that ends in exit 6 with `message` `bot_wall`: the site refused the final POST with its browser check although reads pass, and the application may not have arrived. Do not resend: read `candidate.applied` in `offer-data`, then have the user apply on the offer's page.

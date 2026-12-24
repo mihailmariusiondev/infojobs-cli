@@ -117,6 +117,7 @@ def applications(html):
         raise Failure("applications_page_changed")
     return {
         "items": items, "next_page": int(next_page[1]) if next_page else None,
+        "truncated": bool(next_page), "next_cursor": next_page[1] if next_page else None,
         # An empty list renders a message instead of #application-list; a changed page fails above.
         "empty_message": None if items else text(container),
     }
@@ -134,7 +135,7 @@ def alerts(html):
             raise Failure("alerts_page_changed")
         items.append({"id": row["id"].removeprefix("alerta-"), "name": text(link),
                       "created": text(row.select_one("span.alternative:not(.dt)")), "search_url": link.get("href")})
-    return {"items": items, "count": len(items)}
+    return {"items": items, "count": len(items), "truncated": False, "next_cursor": None}
 
 
 def application_detail(html):

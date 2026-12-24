@@ -13,7 +13,7 @@ from urllib.parse import quote_plus, urljoin, urlsplit
 from uuid import uuid4
 
 from cli_session import (
-    Blocked, CoolingDown, LoggedOut, Pacer, Session, entries_from_jar, jar_from_entries, read_jar, renew_from_chrome, user_agent,
+    Blocked, CoolingDown, LoggedOut, NotInstalled, Pacer, Session, entries_from_jar, jar_from_entries, read_jar, renew_from_chrome, user_agent,
 )
 from cli_session.pacing import read_state, write_state
 from cli_session import save_jar as write_jar
@@ -73,9 +73,9 @@ PREVIEW = False
 
 
 def write_happened():
-    """True if any write landed, None if one was sent without a receipt, False otherwise."""
+    """"unknown" if a write was sent without a plain yes or no (also when an earlier one landed: WRITES tells them apart), True if one landed, else False."""
     states = set(WRITES.values())
-    return True if "landed" in states else None if "sent" in states else False
+    return "unknown" if "sent" in states else "landed" in states
 
 
 class Failure(Exception):
@@ -244,7 +244,7 @@ def stopped(stop, write_path=None):
     if isinstance(stop, CoolingDown):
         WRITES.pop(write_path, None)  # nothing was sent
         return cooling(stop)
-    if write_path:
+    if write_path and stop.write_happened != "unknown":  # a refused write may have landed: it stays "sent"
         WRITES[write_path] = "rejected"
     if isinstance(stop, LoggedOut):
         pacer().halt("bot_wall")
@@ -590,6 +590,9 @@ def fetch_once(path, *, origin=ORIGIN, fields=None, referrer=None, binary=False,
         reply = site().request("GET" if body is None else "POST", origin + path, headers, body, idempotent=not write)  # a write is never repeated
     except (Blocked, LoggedOut) as stop:
         raise stopped(stop, path if write else None) from None
+    except (Failure, NotInstalled):  # no usable session file, or not an installed copy: nothing was sent
+        WRITES.pop(path, None)
+        raise
     except OSError:
         if write:
             raise Failure("write_unverified", 4) from None  # the bytes may have left (timeout, cut)
@@ -652,6 +655,9 @@ def json_once(method, path, origin, body, bearer, csrf=None):
         reply = site().request(method, origin + path, headers, data, idempotent=False)
     except (Blocked, LoggedOut) as stop:
         raise stopped(stop, path) from None
+    except (Failure, NotInstalled):  # no usable session file, or not an installed copy: nothing was sent
+        WRITES.pop(path, None)
+        raise
     except OSError:
         raise Failure("write_unverified", 4) from None  # the bytes may have left (timeout, cut)
     status = reply.status

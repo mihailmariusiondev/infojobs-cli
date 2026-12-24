@@ -272,10 +272,61 @@ def test_cv_update_commit_verifies_although_the_site_trims_the_text_end(cli, cap
     assert (code, env["outcome"], env["data"]["verified"]) == (0, "ok", True)
 
 
+@pytest.mark.parametrize("answer,reason", [({"status": 403}, "blocked"), ({"status": 429}, "rate_limited"), ({"challenge": True}, "challenge"),
+                                           ({"body": "<html><title>No podemos identificar tu navegador</title></html>"}, "bot_wall"), ({"status": 456}, "bot_wall"), ({"status": 503}, None)])
+@pytest.mark.parametrize("command", FORM_COMMANDS)
+def test_a_write_the_site_refuses_may_have_landed_exit_6_and_is_sent_once(cli, capsys, monkeypatch, tmp_path, command, answer, reason):
+    argv = [*next(a for a in executing_writes(cli, monkeypatch, tmp_path) if a[0] == command), "--confirm"]
+    if command == "apply":
+        (tmp_path / "answers.json").write_text("{}")
+        argv += ["--answers-file", str(tmp_path / "answers.json")]
+    else:
+        argv += ["--code", "c"]
+    html = FORM_COMMANDS[command][0]
+    cli.reply = lambda url, post: {"status": 200, "kind": "basic", **(answer if post else {"body": '{"id": "x"}' if url.endswith("/3/personal-cv") else OFFER_STATE if "/offer/" in url else html})}
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    error = env["error"]
+    assert (code, env["exit_code"], env["outcome"], error["code"], error["write_happened"], error["retryable"]) == (6, 6, "unconfirmed", "upstream", "unknown", False)
+    assert ("infojobs offer-data" if command == "apply" else "infojobs cv --code") in error["next_step"] and "cool-down" in error["next_step"]
+    assert sum(post for _, post in cli.calls) == 1 and (reason is None or error["message"] == reason)
+
+
+def test_a_refused_application_is_unknown_also_after_its_consent_landed(cli):
+    cli.transport.WRITES.update({cli.CONSENT_ACCEPT: "landed", cli.APPLY_POST: "sent"})
+    env = cli.envelope(5, failure={"code": "blocked"}, command="apply")
+    assert env["exit_code"] == 6 and env["error"]["write_happened"] == "unknown" and env["error"]["write_stages"][cli.CONSENT_ACCEPT] == "landed"
+
+
+def test_a_write_that_never_left_keeps_its_own_exit_code(cli, capsys, monkeypatch, tmp_path):
+    (tmp_path / "f.json").write_text("{}")
+    argv = ["delete-cv-experience", "cur-1", "exp-1", "--confirm"]
+    cli.transport.pacer().halt("challenge")  # a cool-down that was already running
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    assert (code, env["error"]["code"], env["error"]["write_happened"], cli.calls) == (5, "retry_after", False, [])
+    cli.transport.pacer().path.unlink()
+    cli.transport.jar_file().unlink()  # no session and no password
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    assert (code, env["error"]["code"], env["error"]["write_happened"], cli.calls) == (3, "login_required", False, [])
+    monkeypatch.setattr("cli_session.installed.INSTALLS", tmp_path)  # a copy that is not installed is refused before it connects
+    cli.transport.save_jar([{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1}])
+    code, env = run(cli, capsys, monkeypatch, *argv)
+    assert (code, env["error"]["write_happened"], cli.calls) == (1, False, [])
+
+
+def test_lists_always_say_whether_they_are_cut_and_where_they_go_on(cli, capsys, monkeypatch):
+    for following, argv, sent in ((3, ["search", "angular", "--cursor", "2"], "page=2"), (None, ["search", "angular"], "page=1")):
+        cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following} if following else {}})}
+        data = run(cli, capsys, monkeypatch, *argv)[1]["data"]
+        assert sent in cli.calls[-1][0] and data["truncated"] is bool(following) and data["next_cursor"] == (following and str(following))
+    cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": '[{"cvCode": "c", "title": "t"}]'}
+    env = run(cli, capsys, monkeypatch, "cv-list")[1]
+    assert isinstance(env["data"], list) and env["truncated"] is False and env["next_cursor"] is None  # a list stays a list
+
+
 def test_success_envelope_from_offline_doctor(cli, capsys, monkeypatch):
     code, env = run(cli, capsys, monkeypatch, "doctor")
     assert code == 0 and env["ok"] and env["outcome"] == "ok" and env["schema_version"] == 2 and env["error"] is None
-    assert set(env["data"]["exit_codes"]) == {"0", "1", "2", "3", "4", "5"} and cli.calls == []
+    assert set(env["data"]["exit_codes"]) == {"0", "1", "2", "3", "4", "5", "6"} and cli.calls == []
 
 
 def test_usage_error_envelope(cli, capsys, monkeypatch):
@@ -365,7 +416,7 @@ def test_applications_parser_on_fixture(cli, capsys, monkeypatch):
     html = (Path(__file__).resolve().parent / "fixtures" / "applications.html").read_text(encoding="utf-8")  # synthetic: the captured page is redacted past parsing
     cli.reply = lambda url, post: {"status": 200, "kind": "basic", "body": html, "retryAfter": None, "challenge": False}
     code, env = run(cli, capsys, monkeypatch, "applications", "--parsed")
-    assert code == 0 and env["data"]["next_page"] == 2
+    assert code == 0 and env["data"]["next_page"] == 2 and env["data"]["truncated"] is True and env["data"]["next_cursor"] == "2"
     assert env["data"]["items"] == [{"id": "synthetic-1", "title": "Desarrollador de ejemplo", "company": "Empresa Ejemplo", "updated": "Hace 2d", "statuses": ["Inscrito", "CV leído"]}]
 
 
@@ -720,7 +771,7 @@ def test_optional_fields_warn_by_default(cli, capsys, monkeypatch):
     cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": json.dumps(data), "challenge": False}
     for flags in ([], ["--soft-drift"]):
         code, reply = run(cli, capsys, monkeypatch, "search", "angular", *flags)
-        assert code == 0 and reply["data"] == data
+        assert code == 0 and reply["data"] == {**data, "truncated": False, "next_cursor": None}
         warnings = {warning["field"]: warning["reason"] for warning in reply["warnings"]}
         assert warnings["$.navigation"] == "unexpected type"
         assert warnings["$.search"] == "empty optional field"
@@ -855,7 +906,7 @@ def test_conflicting_form_modes_are_usage_errors(cli, capsys, monkeypatch, optio
     assert code == 2 and env["error"]["code"] == "usage" and cli.calls == []
 
 
-@pytest.mark.parametrize("status,happened", [(200, True), (503, None)])
+@pytest.mark.parametrize("status,happened", [(200, True), (503, "unknown")])
 def test_write_receipt_states_never_retry(cli, status, happened):
     t = cli.transport
     cli.reply = lambda *_: {"status": status, "kind": "basic", "body": "{}", "challenge": False}
@@ -865,7 +916,7 @@ def test_write_receipt_states_never_retry(cli, status, happened):
         else:
             with pytest.raises(t.Failure, match="write_unverified"):
                 t.request(t.CV_UPDATE, fields={"textCvData": "synthetic"})
-    assert t.write_happened() is happened
+    assert t.write_happened() == happened
     assert len(cli.calls) == 1 and cli.calls[0][1] is True
 
 

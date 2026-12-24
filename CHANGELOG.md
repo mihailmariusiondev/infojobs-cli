@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A write that InfoJobs refuses with a 403, 429, challenge or browser check is no longer reported as not sent: it may have landed. It ends in exit 6, `outcome` `unconfirmed`, `error.code` `upstream`, `write_happened` `"unknown"`, never retryable, and `next_step` names the read that settles it. A timeout, a 5xx or a read-back that does not show the change, which were exit 4 `write_unverified` with `write_happened` null or true, now end the same way. A cool-down that was already running is still exit 5 and a missing session exit 3: nothing was sent.
+- `search`, `applications --parsed` and `alerts --parsed` always carry `truncated` and `next_cursor`, and `--cursor` is accepted for `--page`. A command whose `data` is a list has both keys beside `data`.
+- `cli-session` pin moved: a mistyped word gets a suggestion only when a valid one is one slip away, and an expired session cookie in the Chrome profile no longer counts as a newer one.
+
 - Every command that takes an offer code accepts the whole `of-i…` token of an offer URL, as the help says. It was sent as typed, and an open offer came back as `offer_closed` or `drift`. A cut token is `invalid_id` (exit 2) before any request, in the JSON envelope for every command (`questions`, `apply` and `--cv-code` printed a traceback), and `offer` refuses a URL whose token is not 30 hex characters.
 
 - `apply --cv-code CODE` picks which portal CV goes with the application when the account has several (`cv-list` shows the codes); a code the form does not offer stops before sending. Without the flag, the CV the form preselects is sent: its list was dropped from the request before. The preview shows the choice in `cv.code`.

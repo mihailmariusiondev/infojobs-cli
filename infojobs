@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@648fbcbd7c0f90996d227f38a3bb8a5031e7fde8"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@37319a9a7b5d2a4323831fc526bb3875e81804bd"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -56,6 +56,7 @@ EXITS = {
     3: ("session", True, "Run infojobs doctor --live; if the sign-in fails check INFOJOBS_EMAIL and INFOJOBS_PASSWORD, then retry."),
     4: ("upstream", True, "InfoJobs failed or rejected the request. Retry a read later."),
     5: ("blocked", False, "Stop. Wait out the cool-down (infojobs doctor shows it) before any retry; a waiting room or challenge needs the user in a browser."),
+    6: ("unconfirmed", False, "A write was sent and InfoJobs gave no plain yes or no: it may have landed. Read it back, never resend it."),
 }
 # Session failures whose fix is specific; doctor --live points here instead of at itself.
 SESSION_STEPS = {
@@ -63,11 +64,14 @@ SESSION_STEPS = {
     "bad_credentials": "InfoJobs refused the email or password; fix them, then wait out the one-hour stop.",
 }
 FORM_STEP = "Supply --form-file or use --live-form to read and save the current form."
-UNVERIFIED = "Check the account (infojobs applications, infojobs status, infojobs cv) before any retry. Never resend automatically."
+UNVERIFIED = "Check it with `{}` before any retry (after the cool-down, if one started: infojobs doctor shows it). Never resend automatically."
 
 
-def envelope(exit_code, data=None, failure=None):
-    """The one output shape: success and failure, always JSON."""
+def envelope(exit_code, data=None, failure=None, command=None):
+    """The one output shape: success and failure, always JSON. A write that may have landed is exit 6 whatever stopped the command."""
+    happened = transport.write_happened()
+    if failure is not None and happened == "unknown":
+        exit_code = 6
     out = {"schema_version": 2, "ok": failure is None, "exit_code": exit_code, "data": data, "error": None}
     if failure is None:
         out["outcome"] = "preview" if isinstance(data, dict) and data.get("dry_run") is True else "ok"
@@ -89,14 +93,13 @@ def envelope(exit_code, data=None, failure=None):
         next_step = "Check the connection and InfoJobs availability, then retry the read."
     if failure["code"] in {"saved_form_missing", "invalid_saved_form", "saved_form_cv_mismatch", "saved_form_offer_mismatch"}:
         next_step = FORM_STEP
-    happened = transport.write_happened()
     if happened is not False:  # a write landed or may have landed: never retryable, check the account first
-        retryable, next_step = False, UNVERIFIED
-        if happened is None and exit_code == 4:
-            name = "write_unverified"
+        retryable, next_step = False, UNVERIFIED.format(READ_BACK.get(command, "infojobs applications --parsed"))
+    if exit_code == 6:
+        name = "unconfirmed"
     out["outcome"] = name
     out["error"] = {
-        "code": failure["code"], "message": failure.get("message", failure["code"]),
+        "code": "upstream" if exit_code == 6 else failure["code"], "message": failure.get("message", failure["code"]),
         "retryable": retryable, "write_happened": happened, "next_step": next_step,
     }
     if transport.WRITES:
@@ -166,6 +169,10 @@ def search(args):
         # normalizedJobTitleIds echoes under search.keyword, so only top-level echoes are compared.
         if key.endswith("Ids") and isinstance(echo, dict) and key in echo and not set(value.split(",")) <= {str(item) for item in echo[key] or []}:
             raise Failure("filter_ignored_by_site", 2, data={"filter": key, "requested": value, "applied": echo.get(key)})
+    if isinstance(data, dict):
+        pages_ = data.get("navigation")
+        following = pages_.get("next") if isinstance(pages_, dict) else None  # absent on the last page
+        data.update(truncated=following is not None, next_cursor=None if following is None else str(following))
     return data
 
 
@@ -460,6 +467,7 @@ def apply(args):
         except Failure as exc:
             if exc.error != "write_unverified":
                 raise
+        transport.WRITES[APPLY_POST] = "sent"  # until the offer shows it
         try:
             applied = application_state(ident)[0]
         except Failure as exc:
@@ -500,6 +508,7 @@ def update(args, fragment, action, parse_form, changes, *, multipart=False):
     except Failure as exc:
         if exc.error != "write_unverified":
             raise
+    transport.WRITES[action] = "sent"  # until the form shows it
     saved = parse_form(pages.form(request(path), action))
     if not matches(saved):
         raise Failure("update_readback_mismatch", 4)
@@ -564,7 +573,8 @@ def send_route(route, path, origin, fields):
             "next_step": READ_BACK.get(command, "read the page again")}
 
 
-READ_BACK = {"add-cover-letter": "infojobs cover-letters", "update-cover-letter": "infojobs cover-letters", "delete-cover-letter": "infojobs cover-letters",
+READ_BACK = {"apply": "infojobs offer-data OFFER_CODE", "cv-update": "infojobs cv --code CV_CODE", "profile-update": "infojobs cv --code CV_CODE",
+             "add-cover-letter": "infojobs cover-letters", "update-cover-letter": "infojobs cover-letters", "delete-cover-letter": "infojobs cover-letters",
              "add-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "update-cv-experience": "infojobs cv-experiences CURRICULUM_ID",
              "delete-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "complete-cv-experiences": "infojobs cv-experiences CURRICULUM_ID",
              "update-advertising": "infojobs advertising-users", "update-personalized-ads": "infojobs settings-personalized-ads",
@@ -784,7 +794,7 @@ EPILOG_TAIL = (
     "Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.\n"
     "Use --live-form to read the current form and save it locally. --dry-run is optional.\n"
     "Only apply --send, CV/profile --commit and the endpoint commands that take --confirm execute (docs/COVERAGE.md); the rest are preview-only.\n"
-    "Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked).\n\n"
+    "Output is one JSON envelope (exit 0 ok, 2 usage, 3 session, 4 upstream, 5 blocked, 6 sent but unconfirmed).\n\n"
     "Advanced: `infojobs api --help` lists the {count} endpoint commands; call them as `infojobs api COMMAND` or `infojobs COMMAND`."
 )
 
@@ -822,7 +832,7 @@ def main():
 
     def search_arguments(sub):
         sub.add_argument("keyword", nargs="?", default="", help="Search words (default: none)")
-        sub.add_argument("--page", type=int, default=1, help="First page (default: 1)")
+        sub.add_argument("--page", "--cursor", type=int, default=1, help="First page, or the next_cursor of an earlier answer (default: 1)")
         sub.add_argument("--filter", metavar="KEY=VALUE", action="append", default=[],
                          help="Filter keys: " + ", ".join(FILTERS) + ". An *Ids value the site drops fails with "
                               "filter_ignored_by_site. provinceIds: take value/label from aggregation.province of an "
@@ -865,7 +875,7 @@ def main():
         "url", metavar="OFFER_URL", help="Offer URL (…/of-i…)")
     sub = command("applications", "List applications and their statuses (raw HTML; --parsed returns JSON items with ids, next_page).", get_applications)
     sub.add_argument("--hidden", action="store_true", help="List the applications you hid")
-    sub.add_argument("--page", type=int, default=1, help="Page number (default: 1)")
+    sub.add_argument("--page", "--cursor", type=int, default=1, help="Page number, or the next_cursor of an earlier answer (default: 1)")
     sub.add_argument("--parsed", action="store_true", help="Return {items, next_page, empty_message} instead of the raw HTML page")
     sub = command("status", "Read one application's timeline (raw HTML; --parsed returns JSON: events, CV, cover letter, sent answers).", get_status)
     sub.add_argument("id", metavar="APPLICATION_ID", help="Application id from applications --parsed")
@@ -1015,6 +1025,8 @@ def validate_read(command, parsed, result):
         warnings.append(problem)
     if warnings:
         output["warnings"] = warnings
+    if isinstance(result, list):  # the whole answer: there is no --limit
+        output |= {"truncated": False, "next_cursor": None}
     return output
 
 
@@ -1026,9 +1038,9 @@ def invoke(args):
     except Failure as exc:
         if exc.error == "drift":
             exc.data = {"command": args.command, **exc.data}
-        return envelope(exc.code, exc.data, {"code": exc.error, "http": exc.http})
+        return envelope(exc.code, exc.data, {"code": exc.error, "http": exc.http}, args.command)
     except (KeyError, TypeError, OSError):
-        return envelope(1, failure={"code": "unexpected_response_or_local_error"})
+        return envelope(1, failure={"code": "unexpected_response_or_local_error"}, command=args.command)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ license-files = ["LICENSE"]
 keywords = ["infojobs", "jobs", "cli", "job-search"]
 classifiers = ["Programming Language :: Python :: 3", "Environment :: Console", "Operating System :: POSIX :: Linux"]
 requires-python = ">=3.11.5"
-dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@d180944e083307ae7352545961dbe4c028a04861"]
+dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@37319a9a7b5d2a4323831fc526bb3875e81804bd"]
 
 [project.scripts]
 infojobs = "infojobs_cli.cli:main"
