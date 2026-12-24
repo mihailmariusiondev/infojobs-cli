@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Every command that takes an offer code accepts the whole `of-i…` token of an offer URL, as the help says. It was sent as typed, and an open offer came back as `offer_closed` or `drift`. A cut token is `invalid_id` (exit 2) before any request.
+
 - `apply --cv-code CODE` picks which portal CV goes with the application when the account has several (`cv-list` shows the codes); a code the form does not offer stops before sending. Without the flag, the CV the form preselects is sent: its list was dropped from the request before. The preview shows the choice in `cv.code`.
 
 - A `bot_wall` stop (one hour) now ends by itself as soon as the user's Chrome profile holds newer session cookies, so opening infojobs.net in Chrome after a stop lets the next command through. A command that meets a running stop answers `bot_wall` with its next step, not a generic `retry_after`.

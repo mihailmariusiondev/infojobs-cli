@@ -143,9 +143,11 @@ def validate_id(value):
 
 
 def offer_code(value):
-    """The id in offer URLs is "i" + the 30-hex code the endpoints take; accept both forms."""
-    value = validate_id(value)
-    return value[1:] if re.fullmatch(r"i[a-f0-9]{30}", value) else value
+    """Offer URLs end in "of-i" + the 30-hex code the endpoints take; accept the token with or without its prefix."""
+    token = re.fullmatch(r"(?:of-)?i([a-f0-9]{30})", validate_id(value))
+    if value.startswith("of-") and not token:  # a cut token: the site would answer 404, read as a closed offer
+        raise Failure("invalid_id", 2)
+    return token[1] if token else value
 
 
 def search(args):

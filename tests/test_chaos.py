@@ -69,10 +69,20 @@ def test_http_html_instead_of_json_is_drift(cli, capsys, monkeypatch, tmp_path):
 from test_cli import APPLY_FORM_HTML, FORM_COMMANDS, OFFER, OFFER_STATE, mock_forms  # noqa: E402
 
 
-@pytest.mark.parametrize("token", ["i" + "0123456789abcdef0123456789abcd", "0123456789abcdef0123456789abcd"])
+@pytest.mark.parametrize("token", ["of-i" + "0123456789abcdef0123456789abcd", "i" + "0123456789abcdef0123456789abcd", "0123456789abcdef0123456789abcd"])
 def test_offer_url_token_keeps_all_30_hex_chars(cli, token):
     # incident: dropping the leading "d" of an `of-id...` token gave 29 chars and a fake offer_closed
     assert cli.offer_code(token) == "0123456789abcdef0123456789abcd"
+
+
+def test_an_of_i_token_reads_the_offer_and_a_cut_one_is_a_usage_error(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    calls = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/3/offer-searcher/offer/" + OFFER: (200, {"content-type": "application/json"}, json.dumps(json.loads(OFFER_STATE) | {"title": "Sample"}))})
+    code, env = run(cli, capsys, monkeypatch, "offer-data", "of-i" + OFFER)
+    assert (code, env["data"]["code"]) == (0, OFFER)
+    sent = len(calls)
+    code, env = run(cli, capsys, monkeypatch, "offer-data", "of-i" + OFFER[:-1])
+    assert (code, env["error"]["code"], len(calls)) == (2, "invalid_id", sent)
 
 
 def gated_apply(cli, monkeypatch, tmp_path, onclick, consent_reply):
