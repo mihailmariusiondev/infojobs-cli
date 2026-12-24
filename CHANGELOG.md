@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Errors say what to do: a 404 or 410 is no longer retryable, a closed or already applied offer no longer asks to fix the arguments, and a missing login says when the credentials are not set in the process.
+- The CV experience commands name their argument `CV_CODE` and refuse the numeric `id` of `cv-list`, which InfoJobs answers with a 404. `cv` without `--code` reads the only CV.
+- The help of the cover letter commands says that `--confirm` sends. `doctor` gives `next_command`.
 - A write that InfoJobs refuses with a 403, 429, challenge or browser check is no longer reported as not sent: it may have landed. It ends in exit 6, `outcome` `unconfirmed`, `error.code` `upstream`, `write_happened` `"unknown"`, never retryable, and `next_step` names the read that settles it. A timeout, a 5xx or a read-back that does not show the change, which were exit 4 `write_unverified` with `write_happened` null or true, now end the same way. Ctrl+C, SIGTERM or an unexpected error during a write too, instead of a traceback and no envelope. A cool-down that was already running is still exit 5 and a missing session exit 3: nothing was sent.
 - `search`, `applications --parsed` and `alerts --parsed` always carry `truncated` and `next_cursor`, and `--cursor` is accepted for `--page`. So do the offer lists `search-by-id`, `alert-offers` (both take `--cursor`) and `search-by-job-preferences`. A command whose `data` is a list has both keys beside `data`.
 - `cli-session` pin moved: a mistyped word gets a suggestion only when a valid one is one slip away, and an expired session cookie in the Chrome profile no longer counts as a newer one.

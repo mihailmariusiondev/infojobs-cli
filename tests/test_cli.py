@@ -62,6 +62,9 @@ def cli(tmp_path, monkeypatch):
     return m
 
 
+SENT_CV = "00000000-0000-0000-0000-000000000000"
+
+
 def run(m, capsys, monkeypatch, *argv):
     monkeypatch.setattr(sys, "argv", ["infojobs", *argv])
     try:
@@ -356,6 +359,7 @@ def test_success_envelope_from_offline_doctor(cli, capsys, monkeypatch):
     code, env = run(cli, capsys, monkeypatch, "doctor")
     assert code == 0 and env["ok"] and env["outcome"] == "ok" and env["schema_version"] == 2 and env["error"] is None
     assert set(env["data"]["exit_codes"]) == {"0", "1", "2", "3", "4", "5", "6"} and cli.calls == []
+    assert env["data"]["next_command"] == "infojobs doctor --live"
 
 
 def test_usage_error_envelope(cli, capsys, monkeypatch):
@@ -1044,6 +1048,40 @@ def test_account_without_job_preferences_says_so_instead_of_http_error(cli, caps
     for command in ("search-by-job-preferences", "job-preferences"):
         code, env = run(cli, capsys, monkeypatch, command)
         assert code == 4 and env["error"]["code"] == "no_job_preferences" and env["error"]["retryable"] is False, command
+
+
+def test_an_error_says_what_to_do(cli, capsys, monkeypatch, tmp_path):
+    """A removed item came back as retryable, a closed offer as "fix the arguments", the numeric cv id as a 404, a missing login without saying it is not set."""
+    login(cli, capsys, monkeypatch, tmp_path)
+    http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum/" + SENT_CV: (404, {"content-type": "application/json"}, "{}")})
+    code, env = run(cli, capsys, monkeypatch, "cv-experiences", SENT_CV)
+    assert (code, env["error"]["http"], env["error"]["retryable"]) == (4, 404, False) and "removed" in env["error"]["next_step"]
+    code, env = run(cli, capsys, monkeypatch, "cv-experiences", "10000000001")
+    assert (code, env["error"]["code"]) == (2, "cv_code_expected") and "cvCode" in env["error"]["next_step"]
+    for error in ("offer_closed", "offer_already_applied", "offer_not_open_to_application"):
+        assert "arguments are fine" in cli.envelope(2, failure={"code": error})["error"]["next_step"]
+    missing = lambda: "not set in this process" in cli.envelope(3, failure={"code": "login_required"})["error"]["next_step"]
+    assert missing()
+    for kind in ("EMAIL", "PASSWORD"):
+        monkeypatch.setenv("INFOJOBS_" + kind, "synthetic")
+    assert not missing()
+
+
+def test_the_help_of_a_command_that_sends_never_says_never_sent(cli, capsys, monkeypatch):
+    for command in sorted(cli.CONFIRMABLE):
+        monkeypatch.setattr(sys, "argv", ["infojobs", command, "--help"])
+        with pytest.raises(SystemExit):
+            cli.main()
+        text = capsys.readouterr().out
+        assert "--confirm" in text and "never sent" not in text, command
+
+
+def test_cv_without_a_code_reads_the_only_cv(cli, capsys, monkeypatch):
+    seen = []
+    monkeypatch.setattr(cli, "cv_list", lambda args: [{"cvCode": SENT_CV}])
+    monkeypatch.setattr(cli, "get_json", lambda path, **_: seen.append(path) or {})
+    run(cli, capsys, monkeypatch, "cv")
+    assert seen == [cli.CV_DATA + SENT_CV]
 
 
 def test_account_without_cv_attachment_says_so_instead_of_drift(cli, capsys, monkeypatch, tmp_path):

@@ -129,7 +129,7 @@ Saved searches and alerts:
 CV and profile:
   cv-list
       List the account's CVs.
-  cv --code CODE
+  cv [--code CODE]
       Read a CV including personal data, experience, skills, education, and text.
   cv-update [--code CODE] --text-file TEXT_FILE [--form-file FORM_FILE | --live-form] [--dry-run | --commit]
       Preview or explicitly update the free-text CV.
@@ -148,11 +148,11 @@ Cover letters:
   cover-letter COVER_LETTER_ID
       Read one saved cover letter by id.
   add-cover-letter --fields-file FIELDS_FILE [--confirm]
-      Preview saving a new cover letter; --fields-file is JSON {"name": ..., "text": ...}; never sent.
+      Preview saving a new cover letter; --fields-file is JSON {"name": ..., "text": ...}; --confirm sends it.
   update-cover-letter --fields-file FIELDS_FILE [--confirm] COVER_LETTER_ID
-      Preview changing a saved cover letter; --fields-file is JSON {"name": ..., "text": ...}; never sent.
+      Preview changing a saved cover letter; --fields-file is JSON {"name": ..., "text": ...}; --confirm sends it.
   delete-cover-letter [--confirm] COVER_LETTER_ID
-      Preview deleting a saved cover letter; never sent.
+      Preview deleting a saved cover letter; --confirm deletes it.
 
 Companies and account:
   companies COMPANY_NAME

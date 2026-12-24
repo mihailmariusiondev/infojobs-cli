@@ -60,10 +60,14 @@ EXITS = {
     5: ("blocked", False, "Stop. Wait out the cool-down (infojobs doctor shows it) before any retry; a waiting room or challenge needs the user in a browser."),
     6: ("unconfirmed", False, "A write was sent and InfoJobs gave no plain yes or no: it may have landed. Read it back, never resend it."),
 }
-# Session failures whose fix is specific; doctor --live points here instead of at itself.
-SESSION_STEPS = {
+# Failures whose fix is specific; doctor --live points here instead of at itself.
+STEPS = {
     "login_required": "Sign in: set INFOJOBS_EMAIL and INFOJOBS_PASSWORD (INFOJOBS_<PROFILE>_... with INFOJOBS_PROFILE), then retry.",
     "bad_credentials": "InfoJobs refused the email or password; fix them, then wait out the one-hour stop.",
+    "offer_closed": "InfoJobs takes no more applications for this offer. The arguments are fine; leave it.",
+    "offer_already_applied": "This account already applied to the offer: see infojobs applications --parsed. The arguments are fine; leave it.",
+    "offer_not_open_to_application": "The application is on the employer's own site: read the offer with infojobs offer-data OFFER_CODE. The arguments are fine.",
+    "cv_code_expected": "Pass the `cvCode` of infojobs cv-list (a UUID), not the numeric `id`: InfoJobs answers 404 to that one.",
 }
 FORM_STEP = "Supply --form-file or use --live-form to read and save the current form."
 UNVERIFIED = "Check it with `{}` before any retry (after the cool-down, if one started: infojobs doctor shows it). Never resend automatically."
@@ -79,7 +83,11 @@ def envelope(exit_code, data=None, failure=None, command=None):
         out["outcome"] = "preview" if isinstance(data, dict) and data.get("dry_run") is True else "ok"
         return out
     name, retryable, next_step = EXITS.get(exit_code, EXITS[1])
-    next_step = SESSION_STEPS.get(failure["code"], next_step)
+    next_step = STEPS.get(failure["code"], next_step)
+    if failure["code"] == "login_required" and not (transport.credential("EMAIL") and transport.credential("PASSWORD")):
+        next_step = "The sign-in credentials are not set in this process. " + next_step
+    if failure["code"] == "http_error" and failure.get("http") in (404, 410):
+        retryable, next_step = False, "InfoJobs has nothing there: the offer or item was removed, or the id is wrong. A retry gives the same answer."
     if failure["code"] == "drift":
         name, retryable = "drift", False
         next_step = "Compare the named field with the current InfoJobs page and report the schema change."
@@ -586,8 +594,8 @@ def send_route(route, path, origin, fields):
 
 READ_BACK = {"apply": "infojobs offer-data OFFER_CODE", "cv-update": "infojobs cv --code CV_CODE", "profile-update": "infojobs cv --code CV_CODE",
              "add-cover-letter": "infojobs cover-letters", "update-cover-letter": "infojobs cover-letters", "delete-cover-letter": "infojobs cover-letters",
-             "add-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "update-cv-experience": "infojobs cv-experiences CURRICULUM_ID",
-             "delete-cv-experience": "infojobs cv-experiences CURRICULUM_ID", "complete-cv-experiences": "infojobs cv-experiences CURRICULUM_ID",
+             "add-cv-experience": "infojobs cv-experiences CV_CODE", "update-cv-experience": "infojobs cv-experiences CV_CODE",
+             "delete-cv-experience": "infojobs cv-experiences CV_CODE", "complete-cv-experiences": "infojobs cv-experiences CV_CODE",
              "update-advertising": "infojobs advertising-users", "update-personalized-ads": "infojobs settings-personalized-ads",
              "update-companies-visibility": "infojobs watching-companies", "rename-alert": "infojobs alerts --parsed", "delete-last-search": "infojobs recent-searches"}
 
@@ -595,6 +603,8 @@ READ_BACK = {"apply": "infojobs offer-data OFFER_CODE", "cv-update": "infojobs c
 def endpoint(args, route):
     path = route["path"]
     for name in re.findall(r"\{([A-Za-z]+)\}", path):
+        if name == "curriculumId" and getattr(args, name).isdigit():
+            raise Failure("cv_code_expected", 2)
         path = path.replace("{" + name + "}", (offer_code if name == "offerCode" else validate_id)(getattr(args, name)))
     options = dict(route.get("fixed_query", {}))
     for pair in args.query + ([f"page={args.cursor}"] if getattr(args, "cursor", None) else []):
@@ -695,6 +705,7 @@ def doctor(args):
         },
         "live": None,
     }
+    data["next_command"] = "infojobs doctor" if data["state"]["cooldown_seconds_left"] else "infojobs cv-list" if args.live else "infojobs doctor --live"
     if not args.live:
         return data
     live = data["live"] = {"session": False}
@@ -797,9 +808,9 @@ HELP = {  # sharper task help for promoted endpoint commands
     "cv-viewers": "Which companies viewed the CV (HTML page).",
     "cover-letters": "List the saved cover letters.",
     "cover-letter": "Read one saved cover letter by id.",
-    "add-cover-letter": "Preview saving a new cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; never sent.",
-    "update-cover-letter": "Preview changing a saved cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; never sent.",
-    "delete-cover-letter": "Preview deleting a saved cover letter; never sent.",
+    "add-cover-letter": "Preview saving a new cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; --confirm sends it.",
+    "update-cover-letter": "Preview changing a saved cover letter; --fields-file is JSON {\"name\": ..., \"text\": ...}; --confirm sends it.",
+    "delete-cover-letter": "Preview deleting a saved cover letter; --confirm deletes it.",
     "account-settings": "Account settings page (HTML).",
 }
 EPILOG_TAIL = (
@@ -895,7 +906,7 @@ def main():
     sub.add_argument("--parsed", action="store_true",
                      help="Return events, CV, cover letter and the sent screening answers instead of the raw HTML page")
     command("cv-list", "List the account's CVs.", cv_list)
-    command("cv", "Read a CV including personal data, experience, skills, education, and text.", cv).add_argument("--code", required=True, help="CV code from cv-list")
+    command("cv", "Read a CV including personal data, experience, skills, education, and text.", cv).add_argument("--code", help="CV code from cv-list (default: the only CV)")
     for name, description, action, source in (
         ("cv-update", "Preview or explicitly update the free-text CV.", cv_update, "--text-file"),
         ("profile-update", "Preview or explicitly update name, contact, or URLs.", profile_update, "--fields-file"),
@@ -938,7 +949,8 @@ def main():
             continue
         sub = command(route["command"], route["feature"], lambda args, route=route: endpoint(args, route))
         for name in re.findall(r"\{([A-Za-z]+)\}", route["path"]):
-            sub.add_argument(name, metavar=re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(), help=f"Native {name}")
+            sub.add_argument(name, metavar="CV_CODE" if name == "curriculumId" else re.sub(r"(?<!^)(?=[A-Z])", "_", name).upper(),
+                             help="`cvCode` from cv-list, not its numeric id" if name == "curriculumId" else f"Native {name}")
         if route["command"] == "companies":
             sub.set_defaults(query=[])
             sub.add_argument("name", metavar="COMPANY_NAME", help="Company name")
@@ -1022,7 +1034,7 @@ def main():
         print(json.dumps(envelope(exc.code, failure={"code": exc.error}), indent=2))
         return exc.code
     if (getattr(args, "send", False) or getattr(args, "commit", False)) and (args.form_file or args.live_form):
-        parser.error("--form-file and --live-form are preview-only options")
+        parser.error("--form-file and --live-form are preview-only options: leave them out, a real write reads the live form by itself")
     signal.signal(signal.SIGTERM, signal.default_int_handler)  # a stopped write still gets its envelope
     try:
         output = invoke(args)
