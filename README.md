@@ -115,7 +115,7 @@ Saved searches and alerts:
       List the saved alerts (raw HTML; --parsed returns JSON items with id, name, created, search_url).
   alert-create
       Preview creating an alert from the account's current search; never sent. InfoJobs builds the alert from the last legacy search in the session (`infojobs api legacy-search-offers --query keyword=...`); no recorded HTTP request confirms the method and body.
-  alert-offers [--query KEY=VALUE] ALERT_ID
+  alert-offers [--query KEY=VALUE] [--cursor CURSOR] ALERT_ID
       Offers of one saved alert.
   alert-rename ALERT_ID NAME
       Preview renaming a saved alert; never sent.

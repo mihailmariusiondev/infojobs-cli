@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import re
+import signal
 import socket
 import subprocess
 import sys
@@ -311,6 +312,34 @@ def test_a_write_that_never_left_keeps_its_own_exit_code(cli, capsys, monkeypatc
     cli.transport.save_jar([{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1}])
     code, env = run(cli, capsys, monkeypatch, *argv)
     assert (code, env["error"]["write_happened"], cli.calls) == (1, False, [])
+
+
+@pytest.mark.parametrize("stop", ["interrupt", "sigterm", "bug"])
+def test_a_write_cut_short_by_anything_still_ends_in_the_exit_6_envelope(cli, capsys, monkeypatch, stop):
+    def cut(url, post):
+        if stop == "sigterm":
+            os.kill(os.getpid(), signal.SIGTERM)
+        raise KeyboardInterrupt if stop != "bug" else AttributeError("unexpected")
+    old = signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(RuntimeError("nobody turned SIGTERM into an envelope")))
+    try:
+        cli.reply = cut
+        code, env = run(cli, capsys, monkeypatch, "delete-cv-experience", "cur-1", "exp-1", "--confirm")
+        assert (code, env["outcome"], env["error"]["write_happened"], len(cli.calls)) == (6, "unconfirmed", "unknown", 1) and "infojobs cv-experiences" in env["error"]["next_step"]
+        cli.transport.WRITES.clear()  # each real run is a new process
+        code, env = run(cli, capsys, monkeypatch, "cv-list")
+        assert (code, env["error"]["write_happened"]) == (1, False) and (stop == "bug" or env["error"]["code"] == "interrupted")
+    finally:
+        signal.signal(signal.SIGTERM, old)
+
+
+def test_the_endpoint_offer_lists_say_whether_they_are_cut_too(cli, capsys, monkeypatch):
+    for following, argv, cursor in ((3, ["search-by-id", "9", "--cursor", "2"], "3"), (3, ["alert-offers", "9", "--cursor", "2"], "3"), ("token", ["search-by-job-preferences"], None)):
+        cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following}})}
+        data = run(cli, capsys, monkeypatch, *argv)[1]["data"]
+        assert (data["truncated"], data["next_cursor"]) == (True, cursor) and ("--cursor" not in argv or "page=2" in cli.calls[-1][0]), argv
+        cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": '{"offers": [], "navigation": {}}'}
+        data = run(cli, capsys, monkeypatch, *argv)[1]["data"]
+        assert (data["truncated"], data["next_cursor"]) == (False, None), argv
 
 
 def test_lists_always_say_whether_they_are_cut_and_where_they_go_on(cli, capsys, monkeypatch):

@@ -11,9 +11,11 @@ import hashlib
 import json
 import os
 import re
+import signal
 import sys
 import tempfile
 import time
+import traceback
 from importlib import metadata
 from pathlib import Path
 from urllib.error import HTTPError
@@ -153,6 +155,19 @@ def offer_code(value):
     return token[1] if token else value
 
 
+# JSON offer lists of the endpoint layer -> does the route take a page number to go on?
+PAGED = {"search-by-id": True, "alert-offers": True, "search-by-job-preferences": False}
+
+
+def paged(data, resumable=True):
+    """An offer list with `truncated` and `next_cursor`, from the site's own navigation (`next` is absent on the last page)."""
+    if isinstance(data, dict):
+        navigation = data.get("navigation")
+        following = navigation.get("next") if isinstance(navigation, dict) else None
+        data.update(truncated=following is not None, next_cursor=str(following) if resumable and following is not None else None)
+    return data
+
+
 def search(args):
     if args.page < 1:
         raise Failure("invalid_page", 2)
@@ -169,11 +184,7 @@ def search(args):
         # normalizedJobTitleIds echoes under search.keyword, so only top-level echoes are compared.
         if key.endswith("Ids") and isinstance(echo, dict) and key in echo and not set(value.split(",")) <= {str(item) for item in echo[key] or []}:
             raise Failure("filter_ignored_by_site", 2, data={"filter": key, "requested": value, "applied": echo.get(key)})
-    if isinstance(data, dict):
-        pages_ = data.get("navigation")
-        following = pages_.get("next") if isinstance(pages_, dict) else None  # absent on the last page
-        data.update(truncated=following is not None, next_cursor=None if following is None else str(following))
-    return data
+    return paged(data)
 
 
 def offer(args):
@@ -586,7 +597,7 @@ def endpoint(args, route):
     for name in re.findall(r"\{([A-Za-z]+)\}", path):
         path = path.replace("{" + name + "}", (offer_code if name == "offerCode" else validate_id)(getattr(args, name)))
     options = dict(route.get("fixed_query", {}))
-    for pair in args.query:
+    for pair in args.query + ([f"page={args.cursor}"] if getattr(args, "cursor", None) else []):
         key, sep, value = pair.partition("=")
         if not sep or key in options or key not in route["query"]:
             raise Failure("invalid_or_repeated_query", 2)
@@ -645,7 +656,8 @@ def endpoint(args, route):
     elif kind == "json":
         empty = {"cv-attachment": "no_cv_attachment", "job-preferences": "no_job_preferences"}.get(route["command"])  # an account without that data answers an empty body
         try:
-            return get_json(path, empty=empty, origin=origin)
+            data = get_json(path, empty=empty, origin=origin)
+            return paged(data, PAGED[route["command"]]) if route["command"] in PAGED else data
         except Failure as exc:
             if route["command"] == "search-by-job-preferences" and exc.http == 404:  # the site's own job-preferences-not-found answer
                 raise Failure("no_job_preferences", 4, http=404) from None
@@ -935,6 +947,8 @@ def main():
                              help="Native parameters: " + ", ".join(route["query"]))
         else:
             sub.set_defaults(query=[])
+        if PAGED.get(route["command"]):
+            sub.add_argument("--cursor", type=int, help="The next_cursor of an earlier answer (the same as --query page=N)")
         if route["representation"] == "province_lookup":
             sub.add_argument("postal_code", help="Spanish postal code")
         if route["representation"] == "pdf":
@@ -1009,7 +1023,11 @@ def main():
         return exc.code
     if (getattr(args, "send", False) or getattr(args, "commit", False)) and (args.form_file or args.live_form):
         parser.error("--form-file and --live-form are preview-only options")
-    output = invoke(args)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)  # a stopped write still gets its envelope
+    try:
+        output = invoke(args)
+    except KeyboardInterrupt:  # here and not in invoke: Ctrl+C must stop a whole selftest
+        output = envelope(1, failure={"code": "interrupted"}, command=args.command)
     print(json.dumps(output, ensure_ascii=False, indent=2))
     return output["exit_code"]
 
@@ -1039,7 +1057,8 @@ def invoke(args):
         if exc.error == "drift":
             exc.data = {"command": args.command, **exc.data}
         return envelope(exc.code, exc.data, {"code": exc.error, "http": exc.http}, args.command)
-    except (KeyError, TypeError, OSError):
+    except Exception:
+        traceback.print_exc()
         return envelope(1, failure={"code": "unexpected_response_or_local_error"}, command=args.command)
 
 
