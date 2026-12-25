@@ -23,7 +23,7 @@ infojobs auth login        # optional: every command signs in by itself when it 
 infojobs doctor --live
 ```
 
-It posts what the site's own login page posts (`/webapp/1/iam-candidate/login`), keeps the cookies in a 0600 file under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/` (`cookies.json`, or `cookies-<profile>.json`) and writes rotated cookies back. A lapsed session is renewed through the OAuth redirects, then by a new sign-in. A wrong password stops the CLI for an hour. `infojobs auth status` shows cookie names, `auth logout` deletes the file. Every command, writes included (`apply --send`, the consent, CV and profile `--commit`), goes over HTTP. Two-step (emailed code) sign-in is not implemented: the account must not ask for one.
+It posts what the site's own login page posts (`/webapp/1/iam-candidate/login`), keeps the cookies in a 0600 file under `${XDG_DATA_HOME:-~/.local/share}/infojobs-cli/` (`cookies.json`, or `cookies-<profile>.json`) and writes rotated cookies back. A lapsed session is renewed through the OAuth redirects, then by a new sign-in. A wrong password, or a request for the code InfoJobs sends by mail, stops the CLI for an hour. `infojobs auth status` shows cookie names, `auth logout` deletes the file. Every command, writes included (`apply --send`, the consent, CV and profile `--commit`), goes over HTTP. Two-step (emailed code) sign-in is not implemented: the account must not ask for one.
 
 Legacy pages (`.xhtml`) use the session cookies of the user's own signed-in Chrome (`INFOJOBS_CHROME_PROFILE`, read from disk; no browser is started); when they lapse, open infojobs.net in Chrome and retry. `infojobs auth wall` copies them on demand, saved as `wall.json` and shared by every profile; the sign-in and the JSON endpoints do not need them.
 
@@ -278,7 +278,7 @@ Each command prints a JSON envelope with `schema_version`, `ok`, `outcome`, `exi
 | 2 | `usage` | Invalid arguments or unsupported operation |
 | 3 | `session` | InfoJobs session unavailable (sign-in failed or credentials missing) |
 | 4 | `upstream`, `drift` | Site response changed or request failed |
-| 5 | `blocked` | Rate limit, challenge or waiting room on a read, or a cool-down that was already running (nothing was sent) |
+| 5 | `blocked` | Rate limit, challenge or waiting room on a read, a sign-in refused or waiting for a code sent by mail, or a cool-down that was already running (nothing was sent) |
 | 6 | `unconfirmed` | A write was sent and got no plain yes or no: a cut connection, a 5xx, a block or challenge on the write itself, or a read-back that does not show it. It may have landed |
 
 On error, `error.write_happened` is `true` for a confirmed write, `false` when no write landed, or `"unknown"` with exit 6 (`error.code` is then `upstream` and `error.message` names the cause). `next_step` gives the read that settles it; never resend an unknown write without it.

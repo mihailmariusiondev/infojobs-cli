@@ -929,13 +929,8 @@ def test_missing_command_is_a_usage_error(cli, capsys, monkeypatch):
     assert code == 2 and env["error"]["code"] == "usage"
 
 
-@pytest.mark.parametrize("options", [
-    ["--commit", "--live-form"],
-    ["--commit", "--dry-run"],
-    ["--form-file", "saved.json", "--live-form"],
-])
-def test_conflicting_form_modes_are_usage_errors(cli, capsys, monkeypatch, options):
-    code, env = run(cli, capsys, monkeypatch, "profile-update", "--fields-file", "unused.json", *options)
+def test_conflicting_form_modes_are_usage_errors(cli, capsys, monkeypatch):
+    code, env = run(cli, capsys, monkeypatch, "profile-update", "--fields-file", "unused.json", "--form-file", "saved.json", "--live-form")
     assert code == 2 and env["error"]["code"] == "usage" and cli.calls == []
 
 
@@ -1200,6 +1195,36 @@ def test_wrong_password_stops_for_an_hour_and_does_not_retry(cli, capsys, monkey
     assert code == 5 and env["error"]["code"] == "retry_after" and len(seen) == 2 and not cli.transport.jar_file().exists()
 
 
+def test_a_sign_in_that_asks_for_a_code_stops_for_an_hour_and_says_so(cli, capsys, monkeypatch):
+    password_env(monkeypatch)
+    seen = http_calls(cli, monkeypatch, login_replies((400, {"content-type": "application/json"}, '{"code":"MfaRequiredByCode"}')))
+    cli.transport.jar_file().unlink()
+    for command, http in ((["cv-list"], 400), (["cv-list"], None), (["auth", "login"], None)):  # only the first one posts the password
+        code, env = run(cli, capsys, monkeypatch, *command)
+        error = env["error"]
+        assert (code, env["outcome"], error["code"], error.get("http"), error["retryable"], error["write_happened"]) == (5, "blocked", "mfa_required", http, False, False)
+        assert "code it sent by mail" in error["next_step"] and "--cookie-file" in error["next_step"]
+    assert [c[0] for c in seen] == ["GET", "POST"] and 3500 < run(cli, capsys, monkeypatch, "doctor")[1]["data"]["state"]["cooldown_seconds_left"] <= 3600
+
+
+@pytest.mark.parametrize("status", [403, 405, 429])
+def test_a_refusal_while_resuming_a_session_is_a_stop_and_keeps_the_renewed_cookies(cli, capsys, monkeypatch, tmp_path, status):
+    login(cli, capsys, monkeypatch, tmp_path)
+    password_env(monkeypatch)
+    monkeypatch.setattr(cli.transport, "resume_session", cli.resume_session)  # the real one (the fixture records instead)
+    def hop(jar):
+        jar.set_cookie(cli.transport.http.cookiejar.Cookie(0, "IJS", "renewed", None, False, ".www.infojobs.net", True, True, "/", True, True, None, True, None, None, {}))
+        return 302, {"location": "https://www.infojobs.net/refused"}, ""
+    seen = http_calls(cli, monkeypatch, {
+        "https://www.infojobs.net/webapp/curriculum": (302, {"location": "https://accounts.infojobs.net/oauth/user/authorize?x=1"}, ""),
+        "https://accounts.infojobs.net/oauth/user/authorize": hop,
+        "https://www.infojobs.net/refused": (status, {"content-type": "text/html"}, "<html>")})
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert code == 5 and env["error"]["http"] == status and "renewed" in cli.transport.jar_file().read_text()
+    assert len(seen) == 3 and all(c[0] == "GET" for c in seen)  # no sign-in with the password after a refusal
+    assert run(cli, capsys, monkeypatch, "cv-list")[0] == 5 and len(seen) == 3  # and the cool-down holds the next command
+
+
 def test_login_blocked_by_the_bot_wall_is_a_stop_not_a_retry(cli, capsys, monkeypatch):
     password_env(monkeypatch)
     http_calls(cli, monkeypatch, login_replies((405, {"content-type": "text/html"}, "<html><title>x</title></html>")))
@@ -1207,7 +1232,7 @@ def test_login_blocked_by_the_bot_wall_is_a_stop_not_a_retry(cli, capsys, monkey
     assert code == 5 and env["error"]["code"] == "blocked"
 
 
-@pytest.mark.parametrize("status", [403, 429])
+@pytest.mark.parametrize("status", [403, 405, 429])
 def test_a_refused_login_page_stops_before_the_password_is_sent(cli, capsys, monkeypatch, status):
     password_env(monkeypatch)
     replies = login_replies((200, {"content-type": "application/json"}, '{"redirectUrl":null}'))

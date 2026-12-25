@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --quiet --script
 # /// script
 # requires-python = ">=3.11.5"
-# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@365f4ac0a2cd0b4c98e7f1dd56e2ba4d01548711"]
+# dependencies = ["beautifulsoup4==4.15.0", "soupsieve>=4.0", "cli-session @ git+https://github.com/mihailmariusiondev/cli-session@d5cc82c902300fa55abe18c05dacdce4bce75d2e"]
 # ///
 """InfoJobs candidate CLI over plain HTTP: signs itself in with INFOJOBS_EMAIL and INFOJOBS_PASSWORD (no browser)."""
 
@@ -64,6 +64,7 @@ EXITS = {
 STEPS = {
     "login_required": "Sign in: set INFOJOBS_EMAIL and INFOJOBS_PASSWORD (INFOJOBS_<PROFILE>_... with INFOJOBS_PROFILE), then retry.",
     "bad_credentials": "InfoJobs refused the email or password; fix them, then wait out the one-hour stop.",
+    "mfa_required": "InfoJobs asks for the verification code it sent by mail to finish this sign-in, and infojobs has no way to enter it: do not repeat it. The user signs in on the site and passes that session with infojobs auth login --cookie-file FILE; reads work again after the one-hour stop.",
     "offer_closed": "InfoJobs takes no more applications for this offer. The arguments are fine; leave it.",
     "offer_already_applied": "This account already applied to the offer: see infojobs applications --parsed. The arguments are fine; leave it.",
     "offer_not_open_to_application": "The application is on the employer's own site: read the offer with infojobs offer-data OFFER_CODE. The arguments are fine.",

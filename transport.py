@@ -184,8 +184,8 @@ def pacer():
 
 
 def cooling(stop):
-    """The Failure for a running cool-down: a browser-check one keeps its own code (and next step), whatever else is `retry_after`."""
-    return Failure("bot_wall" if stop.reason == "bot_wall" else "retry_after", 5)
+    """The Failure for a running cool-down: a browser check and a requested code keep their own code (and next step), whatever else is `retry_after`."""
+    return Failure(stop.reason if stop.reason in ("bot_wall", "mfa_required") else "retry_after", 5)
 
 
 @contextmanager
@@ -421,7 +421,7 @@ LOGIN_API = ORIGIN + "/webapp/1/iam-candidate/login"
 
 def password_login():
     """Sign in over plain HTTP with the profile's email and password (what the login page's own script posts) and keep the cookies.
-    A wrong password stops for an hour: retrying could lock the account."""
+    A wrong password stops for an hour: retrying could lock the account. So does a request for a code: each repeat would send another one."""
     email, password = credential("EMAIL"), credential("PASSWORD")
     if not (email and password):
         raise Failure("login_required", 3)
@@ -447,6 +447,8 @@ def password_login():
             answer = {}
         if status == 400 and answer.get("code") == "BadCredentials":
             block(cool, 3600, status, "bad_credentials")
+        if status == 400 and answer.get("code") == "MfaRequiredByCode":
+            block(cool, 3600, status, "mfa_required")
         if status != 200 or "redirectUrl" not in answer:
             raise Failure("login_failed", 4, http=status, data={"code": answer.get("code")})
     save_jar(entries_from_jar(jar))

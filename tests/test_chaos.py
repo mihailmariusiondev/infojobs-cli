@@ -85,9 +85,9 @@ def test_an_of_i_token_reads_the_offer_and_a_cut_one_is_a_usage_error(cli, capsy
     assert (code, env["error"]["code"], len(calls)) == (2, "invalid_id", sent)
 
 
-@pytest.mark.parametrize("argv", [["offer-data", "TOKEN"], ["questions", "TOKEN", "--parsed"], ["apply", "TOKEN", "--cv", "profile", "--dry-run"], ["apply", OFFER, "--cv", "profile", "--cv-code", "a/b"]],
-                         ids=["offer-data", "questions", "apply", "cv-code"])
-@pytest.mark.parametrize("token", ["of-i" + OFFER[:-1], "i" + OFFER[:-1], "i" + OFFER + "0", "of-" + OFFER])
+@pytest.mark.parametrize("argv,token", [(["apply", OFFER, "--cv", "profile", "--cv-code", "a/b"], ""), *((argv, token)
+    for argv in (["offer-data", "TOKEN"], ["questions", "TOKEN", "--parsed"], ["apply", "TOKEN", "--cv", "profile", "--dry-run"])
+    for token in ("of-i" + OFFER[:-1], "i" + OFFER[:-1], "i" + OFFER + "0", "of-" + OFFER))], ids="".join)
 def test_a_bad_id_is_a_usage_envelope_in_every_command(cli, capsys, monkeypatch, argv, token):
     calls = http_calls(cli, monkeypatch, {})
     code, env = run(cli, capsys, monkeypatch, *[token if word == "TOKEN" else word for word in argv])
