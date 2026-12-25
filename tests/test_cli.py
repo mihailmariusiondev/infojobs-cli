@@ -1207,6 +1207,15 @@ def test_login_blocked_by_the_bot_wall_is_a_stop_not_a_retry(cli, capsys, monkey
     assert code == 5 and env["error"]["code"] == "blocked"
 
 
+@pytest.mark.parametrize("status", [403, 429])
+def test_a_refused_login_page_stops_before_the_password_is_sent(cli, capsys, monkeypatch, status):
+    password_env(monkeypatch)
+    replies = login_replies((200, {"content-type": "application/json"}, '{"redirectUrl":null}'))
+    seen = http_calls(cli, monkeypatch, {cli.transport.LOGIN_PAGE: (status, {"content-type": "text/html"}, "<html>"), **replies})
+    code, env = run(cli, capsys, monkeypatch, "auth", "login")
+    assert code == 5 and [c[0] for c in seen] == ["GET"]
+
+
 WALL_PAGE = "<!DOCTYPE html><html><head><title>InfoJobs</title></head><body>No podemos identificar tu navegador</body></html>"
 
 

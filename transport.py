@@ -427,8 +427,12 @@ def password_login():
         raise Failure("login_required", 3)
     jar = http.cookiejar.CookieJar()
     with paced() as cool:
+        def refused(status, reply, raw):
+            if status in (403, 405, 429) or reply.get("cf-mitigated") == "challenge" or page_block(raw[:12000].decode("latin-1")):
+                block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
         try:
-            site().send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
+            status, reply, _page = site().send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
+            refused(status, reply, b"")  # a blocked login page: the password is not posted
             body = json.dumps({"username": email, "usernameEncrypted": False, "password": password, "rememberMe": True,
                                "mfa": {"type": "code", "code": None}}).encode()
             status, reply, raw = site().send(jar, "POST", LOGIN_API, {
@@ -436,8 +440,7 @@ def password_login():
                 "Content-Type": "application/json;charset=utf-8", "Origin": ORIGIN}, body)
         except OSError:
             raise Failure("login_failed", 4) from None
-        if status in (403, 405, 429) or reply.get("cf-mitigated") == "challenge" or page_block(raw[:12000].decode("latin-1")):
-            block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
+        refused(status, reply, raw)
         try:
             answer = json.loads(raw)
         except ValueError:
@@ -459,6 +462,8 @@ def http_resume(authorize_url):
                 status, reply, _raw = site().send(jar, "GET", url, browser_headers(None, document=True))
             except OSError:
                 raise Failure("request_failed", 3) from None
+            if status in (403, 405, 429):  # a refusal is no lost session: signing in again would only insist
+                block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
             if not (300 <= status < 400 and reply.get("location")):
                 break
             url = urljoin(url, reply["location"])
