@@ -16,7 +16,7 @@
 
 - `apply --cv-code CODE` picks which portal CV goes with the application when the account has several (`cv-list` shows the codes); a code the form does not offer stops before sending. Without the flag, the CV the form preselects is sent: its list was dropped from the request before. The preview shows the choice in `cv.code`.
 
-- A `bot_wall` stop (one hour) now ends by itself as soon as the user's Chrome profile holds newer session cookies, so opening infojobs.net in Chrome after a stop lets the next command through. A command that meets a running stop answers `bot_wall` with its next step, not a generic `retry_after`.
+- A `bot_wall` stop (InfoJobs asks for a browser check) lasts one hour, or ends sooner once the user's own Chrome holds a newer session, for example after they open infojobs.net there. A command that meets a running stop answers `bot_wall` with its next step, not a generic `retry_after`.
 
 - A mistyped command or flag is a usage envelope (exit 2) that names the bad word and puts the corrected full command in `next_step` (`Did you mean \`infojobs doctor --live\`?`), else the `--help` to run. `cli-session` pin bumped for its `hint()`.
 

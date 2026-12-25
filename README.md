@@ -58,7 +58,7 @@ infojobs apply OFFER_CODE --cv profile --answers-file answers.json --form-file a
 infojobs cv-update --text-file cv.txt --form-file cv-form.json
 ```
 
-Keep saved forms under `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli/forms/`, raw outputs and PDFs private. They can contain candidate information. A lapsed session is renewed by itself; `login_required` means the email and password are not set. If InfoJobs is rate limiting, use the cool-down shown by the command (one file per `INFOJOBS_PROFILE`). A browser-check stop ends when the user's Chrome has newer session cookies: open infojobs.net there, wait half a minute, retry once.
+Keep saved forms under `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli/forms/`, raw outputs and PDFs private. They can contain candidate information. A lapsed session is renewed by itself; `login_required` means the email and password are not set. If InfoJobs is rate limiting, use the cool-down shown by the command (one file per `INFOJOBS_PROFILE`). When InfoJobs asks for a browser check, open infojobs.net in your own Chrome, wait half a minute, retry once.
 
 ## Command help
 
