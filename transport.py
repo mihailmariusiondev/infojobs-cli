@@ -463,6 +463,7 @@ def http_resume(authorize_url):
             except OSError:
                 raise Failure("request_failed", 3) from None
             if status in (403, 405, 429):  # a refusal is no lost session: signing in again would only insist
+                save_jar(entries_from_jar(jar))  # the hops before it may have renewed the cookies
                 block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
             if not (300 <= status < 400 and reply.get("location")):
                 break
