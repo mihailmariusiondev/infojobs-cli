@@ -722,19 +722,26 @@ def doctor(args):
     return data
 
 
+def cookie_entries(source):
+    try:
+        return json.loads(sys.stdin.read() if source == "-" else read_file(source))
+    except ValueError:
+        raise Failure("invalid_cookie_file", 2) from None
+
+
 def auth(args):
     """Manage the cookie file the HTTP transport reads. Cookie values are never printed."""
     path = transport.jar_file()
     if args.operation == "wall":
         if not args.cookie_file:  # every read does this by itself when the token is missing, lapsed or refused
             return {"refreshed": transport.refresh_wall(), "wall_token": transport.wall_file().exists(), "file": str(transport.wall_file()), "source": "chrome-profile"}
-        entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
+        entries = cookie_entries(args.cookie_file)
         return {"cookies": transport.import_wall(entries), "file": str(transport.wall_file())}
     if args.operation == "login":
         if not args.cookie_file:
             transport.password_login()
             return {"cookies": len(transport.entries_from_jar(transport.load_jar())), "file": str(path), "source": "password"}
-        entries = json.loads(sys.stdin.read() if args.cookie_file == "-" else Path(args.cookie_file).read_text())
+        entries = cookie_entries(args.cookie_file)
         return {"cookies": transport.import_cookies(entries), "file": str(path), "source": "import"}
     if args.operation == "logout":
         path.unlink(missing_ok=True)

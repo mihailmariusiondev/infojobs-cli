@@ -1021,6 +1021,14 @@ def test_auth_login_rejects_foreign_or_missing_source(cli, capsys, monkeypatch, 
     assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 3  # no cookies and no INFOJOBS_EMAIL / INFOJOBS_PASSWORD
 
 
+@pytest.mark.parametrize("operation", ["login", "wall"])
+def test_an_unreadable_cookie_file_is_a_usage_error(cli, capsys, monkeypatch, tmp_path, operation):
+    bad = tmp_path / "bad.json"; bad.write_text("not json")
+    for path, error in ((tmp_path / "missing.json", "input_file_unreadable"), (bad, "invalid_cookie_file")):
+        code, env = run(cli, capsys, monkeypatch, "auth", operation, "--cookie-file", str(path))
+        assert (code, env["outcome"], env["error"]["code"]) == (2, "usage", error)
+
+
 def test_read_over_http(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/webapp/curriculum": (200, {"content-type": "application/json"}, json.dumps(json.loads((FIXTURES / "cv-list.json").read_text())["body"]))})
