@@ -1055,6 +1055,9 @@ def test_an_error_says_what_to_do(cli, capsys, monkeypatch, tmp_path):
     assert (code, env["error"]["code"]) == (2, "cv_code_expected") and "cvCode" in env["error"]["next_step"]
     for error in ("offer_closed", "offer_already_applied", "offer_not_open_to_application"):
         assert "arguments are fine" in cli.envelope(2, failure={"code": error})["error"]["next_step"]
+    for code in (3, 4):
+        error = cli.envelope(code, failure={"code": "no_cv_attachment"})["error"]
+        assert error["retryable"] is False and "--cv profile" in error["next_step"]
     missing = lambda: "not set in this process" in cli.envelope(3, failure={"code": "login_required"})["error"]["next_step"]
     assert missing()
     for kind in ("EMAIL", "PASSWORD"):

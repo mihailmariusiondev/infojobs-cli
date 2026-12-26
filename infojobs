@@ -68,6 +68,8 @@ STEPS = {
     "offer_closed": "InfoJobs takes no more applications for this offer. The arguments are fine; leave it.",
     "offer_already_applied": "This account already applied to the offer: see infojobs applications --parsed. The arguments are fine; leave it.",
     "offer_not_open_to_application": "The application is on the employer's own site: read the offer with infojobs offer-data OFFER_CODE. The arguments are fine.",
+    "no_job_preferences": "The account has no saved job preferences (InfoJobs answers job-preferences-not-found): save them on the site, or use `infojobs search`.",
+    "no_cv_attachment": "The account has no CV file stored in InfoJobs: upload one on the site, or apply with --cv profile.",
     "cv_code_expected": "Pass the `cvCode` of infojobs cv-list (a UUID), not the numeric `id`: InfoJobs answers 404 to that one.",
 }
 FORM_STEP = "Supply --form-file or use --live-form to read and save the current form."
@@ -98,8 +100,8 @@ def envelope(exit_code, data=None, failure=None, command=None):
         next_step = "The legacy pages need the session cookies of the user's signed-in Chrome and it holds no newer ones: open infojobs.net once in the user's Chrome, wait half a minute for it to save its cookies, then retry once (newer cookies lift this stop by itself)."
     elif failure["code"] == "auth_or_challenge":
         next_step = "Sign in again with infojobs auth login (stored email and password), then retry the read."
-    elif failure["code"] == "no_job_preferences":
-        retryable, next_step = False, "The account has no saved job preferences (InfoJobs answers job-preferences-not-found): save them on the site, or use `infojobs search`."
+    elif failure["code"] in {"no_job_preferences", "no_cv_attachment"}:
+        retryable = False
     elif failure["code"] == "fetch_failed":
         next_step = "Check the connection and InfoJobs availability, then retry the read."
     if failure["code"] in {"saved_form_missing", "invalid_saved_form", "saved_form_cv_mismatch", "saved_form_offer_mismatch"}:
