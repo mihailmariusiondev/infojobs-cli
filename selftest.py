@@ -83,11 +83,12 @@ def results(root, endpoints, live, invoke, parse_alerts, validated):
             return result["data"]
         stopped = result["exit_code"] == 5
         error = result["error"]["code"]
-        row = {"command": command, "status": "n.a." if result["exit_code"] is None else "fail", "reason": error}
+        empty = error in {"no_cv_attachment", "no_job_preferences"}  # a normal account without that data
+        row = {"command": command, "status": "n.a." if empty or result["exit_code"] is None else "fail", "reason": error}
         if error == "drift":
             row.update(command=result["data"]["command"], field=result["data"]["field"])
         rows.append(row)
-        return None
+        return {} if empty else None
 
     def run(command, *args, reason=None):
         if stopped or reason:

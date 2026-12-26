@@ -924,6 +924,15 @@ def test_selftest_questions_replays_recorded_forms(cli, case, expected):
         assert parsed[-1]["exit_code"] == 4
 
 
+def test_selftest_live_does_not_fail_an_account_without_cv_file_or_job_preferences(cli):
+    empty = {"cv-attachment": "no_cv_attachment", "search-by-job-preferences": "no_job_preferences"}
+    invoke = lambda command, *args: cli.envelope(4, failure={"code": empty[command]}) if command in empty else cli.envelope(0, {})
+    result = cli.selftest.results(ROOT, routes(), True, invoke, cli.pages.alerts, cli.validate_read)
+    rows = {row["command"]: (row["status"], row["reason"]) for row in result["rows"]}
+    assert {command: rows[command] for command in (*empty, "download-cv")} == {
+        **{command: ("n.a.", code) for command, code in empty.items()}, "download-cv": ("n.a.", "no CV attachment")}
+
+
 def test_missing_command_is_a_usage_error(cli, capsys, monkeypatch):
     code, env = run(cli, capsys, monkeypatch, "--json")
     assert code == 2 and env["error"]["code"] == "usage"
