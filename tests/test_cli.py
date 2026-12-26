@@ -1119,6 +1119,13 @@ def test_apply_with_an_attachment_the_account_lacks_says_so_instead_of_drift(cli
     assert code == 4 and env["error"]["code"] == "no_cv_attachment" and env["error"]["write_happened"] is False
 
 
+def test_download_cv_checks_the_output_file_before_any_request(cli, capsys, monkeypatch, tmp_path):
+    taken = tmp_path / "cv.pdf"; taken.write_text("mine")
+    for out in (taken, tmp_path / "no-folder" / "cv.pdf"):
+        code, env = run(cli, capsys, monkeypatch, "download-cv", "--out", str(out))
+        assert (code, env["error"]["code"]) == (2, "invalid_output_file") and cli.calls == [] and taken.read_text() == "mine"
+
+
 def test_http_cookie_rotation_is_saved(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     def rotate(jar):

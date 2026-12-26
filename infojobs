@@ -70,6 +70,7 @@ STEPS = {
     "offer_not_open_to_application": "The application is on the employer's own site: read the offer with infojobs offer-data OFFER_CODE. The arguments are fine.",
     "no_job_preferences": "The account has no saved job preferences (InfoJobs answers job-preferences-not-found): save them on the site, or use `infojobs search`.",
     "no_cv_attachment": "The account has no CV file stored in InfoJobs: upload one on the site, or apply with --cv profile.",
+    "invalid_output_file": "Give --out a file that does not exist yet, in a folder that does: nothing is overwritten.",
     "cv_code_expected": "Pass the `cvCode` of infojobs cv-list (a UUID), not the numeric `id`: InfoJobs answers 404 to that one.",
 }
 FORM_STEP = "Supply --form-file or use --live-form to read and save the current form."
@@ -658,6 +659,8 @@ def endpoint(args, route):
     elif route["method"] != "GET":
         raise Failure("unsupported_request", 2)
     elif kind == "pdf":
+        if os.path.lexists(args.out) or not os.path.isdir(os.path.dirname(args.out) or "."):
+            raise Failure("invalid_output_file", 2)
         data = request(path, origin=origin, binary=True)
         if not data:
             raise Failure("no_cv_attachment", 4)
