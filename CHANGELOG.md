@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A login page that redirects to the waiting room is `queue_fair`, exit 5, and starts the cool-down: the password was still posted.
+- `apply --cv attachment` on an account with no stored CV file is `no_cv_attachment`, not `drift`.
 - A sign-in that InfoJobs answers with a request for a verification code sent by mail is `mfa_required`, exit 5, and starts a one-hour stop: until it ends no command posts the password again, each one repeats `mfa_required`, and `next_step` says how to go on (it was `login_failed`, exit 4, `retryable: true`, and the next command posted the password again).
 - A login page answered with a 403, 405 or 429 starts the cool-down and the password is not posted. The same answer while a lapsed session is being resumed is a stop too, no longer a reason to sign in again.
 - A 403 or 429 whose page was cut half-way starts the cool-down like a whole one: it was a retryable network error, and the next request went out at once.

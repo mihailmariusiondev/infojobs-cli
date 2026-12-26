@@ -1091,6 +1091,14 @@ def test_account_without_cv_attachment_says_so_instead_of_drift(cli, capsys, mon
     assert code == 4 and env["error"]["code"] == "no_cv_attachment" and not (tmp_path / "cv.pdf").exists()
 
 
+@pytest.mark.parametrize("flag", ["--live-form", "--send"])
+def test_apply_with_an_attachment_the_account_lacks_says_so_instead_of_drift(cli, capsys, monkeypatch, tmp_path, flag):
+    monkeypatch.setattr(cli, "request", lambda path, **_: "" if "personal-cv" in path else OFFER_STATE if "offer-searcher" in path else APPLY_FORM_HTML)
+    (tmp_path / "a.json").write_text("{}")
+    code, env = run(cli, capsys, monkeypatch, "apply", OFFER, "--cv", "attachment", "--answers-file", str(tmp_path / "a.json"), flag)
+    assert code == 4 and env["error"]["code"] == "no_cv_attachment" and env["error"]["write_happened"] is False
+
+
 def test_http_cookie_rotation_is_saved(cli, capsys, monkeypatch, tmp_path):
     login(cli, capsys, monkeypatch, tmp_path)
     def rotate(jar):

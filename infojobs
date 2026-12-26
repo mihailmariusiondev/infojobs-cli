@@ -365,7 +365,7 @@ def read_answers(path):
 def attachment_id(cv_mode):
     if cv_mode == "profile":
         return ""
-    ident = get_json("/3/personal-cv", origin=GATEWAY).get("id")
+    ident = get_json("/3/personal-cv", empty="no_cv_attachment", origin=GATEWAY).get("id")
     if not ident:
         raise Failure("no_cv_attachment", 3)
     return str(ident)
@@ -442,7 +442,7 @@ def apply(args):
         if args.live_form:
             node = apply_form(args)
             try:
-                stored = get_json("/3/personal-cv", origin=GATEWAY)
+                stored = get_json("/3/personal-cv", empty="no_cv_attachment", origin=GATEWAY)
             except Failure as exc:
                 if args.cv == "attachment" or exc.code == 5:
                     raise
