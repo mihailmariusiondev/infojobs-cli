@@ -1241,6 +1241,15 @@ def test_a_refused_login_page_stops_before_the_password_is_sent(cli, capsys, mon
     assert code == 5 and [c[0] for c in seen] == ["GET"]
 
 
+def test_a_login_page_sent_to_the_waiting_room_stops_before_the_password_is_sent(cli, capsys, monkeypatch):
+    password_env(monkeypatch)
+    replies = login_replies((200, {"content-type": "application/json"}, '{"redirectUrl":null}'))
+    seen = http_calls(cli, monkeypatch, {cli.transport.LOGIN_PAGE: (302, {"location": "https://infojobs.queue-fair.net/lavelada"}, ""), **replies})
+    for error in ("queue_fair", "retry_after"):  # the second command finds the cool-down
+        code, env = run(cli, capsys, monkeypatch, "auth", "login")
+        assert code == 5 and env["error"]["code"] == error and [c[0] for c in seen] == ["GET"]
+
+
 WALL_PAGE = "<!DOCTYPE html><html><head><title>InfoJobs</title></head><body>No podemos identificar tu navegador</body></html>"
 
 

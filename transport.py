@@ -428,6 +428,8 @@ def password_login():
     jar = http.cookiejar.CookieJar()
     with paced() as cool:
         def refused(status, reply, raw):
+            if stop := redirect_stop(reply.get("location")):  # the waiting room
+                block(cool, reply.get("retry-after"), status, stop)
             if status in (403, 405, 429) or reply.get("cf-mitigated") == "challenge" or page_block(raw[:12000].decode("latin-1")):
                 block(cool, reply.get("retry-after"), status, block_kind(status, reply.get("cf-mitigated") == "challenge"))
         try:
