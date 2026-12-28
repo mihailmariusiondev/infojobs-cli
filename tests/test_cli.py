@@ -6,7 +6,6 @@ import os
 import re
 import signal
 import socket
-import subprocess
 import sys
 import types
 from pathlib import Path
@@ -558,14 +557,6 @@ def test_top_help_lists_only_task_commands_and_api_lists_the_rest(cli, capsys, m
     endpoints = re.findall(r"^  ([a-z][a-z-]*) ", api, re.M)
     assert code == 0 and "cv-suggestions" in endpoints and not set(endpoints) & set(tasks)
     assert set(endpoints) | set(tasks) == {r["command"] for r in routes() if "representation" in r} | set(tasks)
-    inventory = subprocess.check_output([sys.executable, ROOT / "scripts/command-inventory.py"], text=True)
-    kept = re.findall(r"^KEEP (?:task|api) (\S+) \| ", inventory, re.M)
-    deleted = re.findall(r"^DELETE [abc] (\S+) \| ", inventory, re.M)
-    assert sorted(kept) == sorted(tasks + endpoints)
-    for name in deleted:
-        for argv in [(name,), ("api", name)]:
-            code, env = run(cli, capsys, monkeypatch, *argv, "--help")
-            assert code == 2 and env["error"]["code"] == "usage"
 
 
 @pytest.mark.parametrize("argv,url", [

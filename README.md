@@ -64,8 +64,6 @@ Keep saved forms under `${XDG_STATE_HOME:-~/.local/state}/infojobs-cli/forms/`, 
 
 Run `infojobs COMMAND --help` for paths, parameters and modes. The [endpoint catalogue](docs/endpoints.md) links native routes and example responses.
 
-<!-- cli-help:start -->
-
 <details>
 <summary>infojobs --help</summary>
 
@@ -265,8 +263,6 @@ Endpoint commands, one per recorded InfoJobs route; each has --help:
 
 </details>
 
-<!-- cli-help:end -->
-
 ## JSON and exit status
 
 Each command prints a JSON envelope with `schema_version`, `ok`, `outcome`, `exit_code`, `data` and `error`. `--json` is accepted on either side of the command. Raw HTML is returned as a string under `data`. Parsed reads validate required fields. Optional schema differences appear under `warnings`.
@@ -285,6 +281,6 @@ On error, `error.write_happened` is `true` for a confirmed write, `false` when n
 
 ## Offline checks
 
-Run `uv run --locked pytest` for the network-blocked suite. `infojobs selftest` checks the task reads against fixtures. `infojobs drift` checks fixture paths and `drift --live` compares pinned public assets. Regenerate the README help with `uv run --locked --python 3.12 python scripts/command-inventory.py --write`.
+Run `uv run --locked pytest` for the network-blocked suite. `infojobs selftest` checks the task reads against fixtures. `infojobs drift` checks fixture paths and `drift --live` compares pinned public assets.
 
 See the [changelog](CHANGELOG.md) and [security policy](SECURITY.md).
