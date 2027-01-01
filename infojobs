@@ -845,6 +845,24 @@ HELP = {  # sharper task help for promoted endpoint commands
     "delete-cover-letter": "Preview deleting a saved cover letter; --confirm deletes it.",
     "account-settings": "Account settings page (HTML).",
 }
+HELP_NOTES = r"""
+
+Using it:
+- It signs in by itself: INFOJOBS_EMAIL and INFOJOBS_PASSWORD must be in the environment (export only them, never put their values on the command line); INFOJOBS_PROFILE=NAME selects INFOJOBS_NAME_EMAIL / _PASSWORD. `doctor --live` checks the session.
+- bot_wall: InfoJobs asks for a browser check. Open infojobs.net once in the user's Chrome, wait half a minute, retry once; never paste cookies. On a challenge or waiting-room answer stop and keep to the cool-down.
+- Filters are KEY=VALUE pairs, not flags, and one may leave out offers whose employer left that field empty. There is no --limit: --page N, and while truncated pass next_cursor to --cursor.
+- `offer-data CODE` reads an offer as JSON, `offer URL` as HTML. Endpoint routes and examples: docs/endpoints.md.
+- Read `questions CODE --parsed` before preparing an application and use the real field ids and option values in the answers file.
+
+Writing:
+- The user reviews the exact preview and approves before `apply --send` or --commit (--confirm means the same: apply --confirm = --send, cv-update --confirm = --commit). Commands whose --help lists --confirm send once after that approval; credentials, account closure, sign-out and the rest only preview (docs/COVERAGE.md).
+- A write that may have happened is read back before any retry. `apply --send` ending in exit 6 with message bot_wall: the check hit the last step although reads work and the application may not have arrived. Do not resend: read candidate.applied in offer-data, then the user applies on the offer's page.
+- Account output, saved forms and CV downloads are private.
+
+Errors and scripts:
+- Read ok, outcome, exit_code and error.next_step, not the message text. Exit 5: stop and report, never loop.
+- In a pipe use `set -o pipefail`; never `| head -c` the JSON: use jq."""
+
 EPILOG_TAIL = (
     "Writes default to previews. Apply, CV and profile previews use --form-file or the last saved form.\n"
     "Use --live-form to read the current form and save it locally. --dry-run is optional.\n"
@@ -1049,7 +1067,7 @@ def main():
             lines += ["  " + task_usage(subs[name]), "      " + commands_help[name]]
         lines.append("")
     advanced = sorted(set(subs) - set(task_names))
-    parser.epilog = "\n".join(lines) + EPILOG_TAIL.format(count=len(advanced))
+    parser.epilog = "\n".join(lines) + EPILOG_TAIL.format(count=len(advanced)) + HELP_NOTES
 
     argv = sys.argv[1:]
     if argv[:1] == ["api"] or argv[:2] == ["--json", "api"]:
