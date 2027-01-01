@@ -2,15 +2,16 @@
 """Generate structural JSON Schemas from recorded and optional private live responses."""
 
 import argparse
-from collections import defaultdict
 import json
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import pages  # noqa: E402
+
 TYPES = {dict: "object", list: "array", str: "string", int: "integer", float: "number", bool: "boolean", type(None): "null"}
 ALIASES = {"filtered": "search", "hidden": "applications", "applications-hidden-parsed": "applications-parsed"}
 DYNAMIC_FIELDS = {"companyLogos", "trackingProperties", "segmentation", "me"}

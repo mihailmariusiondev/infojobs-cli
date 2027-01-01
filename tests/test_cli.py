@@ -9,6 +9,7 @@ import socket
 import sys
 import types
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 import cli_session.jar
@@ -21,8 +22,8 @@ FIXTURES = ROOT / "fixtures"
 SENT = "ZZID"
 
 
-@pytest.fixture
-def cli(tmp_path, monkeypatch):
+@pytest.fixture(name="cli")
+def cli_fixture(tmp_path, monkeypatch):
     """A fresh CLI with fresh pages/transport modules, runtime files in tmp, a cookie file, and a recording fake socket layer."""
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run")); (tmp_path / "run").mkdir()
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
@@ -34,7 +35,8 @@ def cli(tmp_path, monkeypatch):
     for name in ("transport", "pages"):
         sys.modules.pop(name, None)
     spec = importlib.util.spec_from_loader("infojobs_under_test", importlib.machinery.SourceFileLoader("infojobs_under_test", str(ROOT / "infojobs")))
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    assert spec and spec.loader
+    m: Any = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     t = m.transport
     t.save_jar([{"name": "IJS", "value": "fake-ij", "domain": ".www.infojobs.net", "path": "/", "secure": True, "expires": -1}])
     m.calls, m.reply = [], lambda url, post: {"status": 200, "kind": "basic", "body": "{}", "retryAfter": None, "challenge": False}
@@ -336,7 +338,7 @@ def test_a_write_cut_short_by_anything_still_ends_in_the_exit_6_envelope(cli, ca
 
 def test_the_endpoint_offer_lists_say_whether_they_are_cut_too(cli, capsys, monkeypatch):
     for following, argv, cursor in ((3, ["search-by-id", "9", "--cursor", "2"], "3"), (3, ["alert-offers", "9", "--cursor", "2"], "3"), ("token", ["search-by-job-preferences"], None)):
-        cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following}})}
+        cli.reply = lambda *_, following=following: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following}})}
         data = run(cli, capsys, monkeypatch, *argv)[1]["data"]
         assert (data["truncated"], data["next_cursor"]) == (True, cursor) and ("--cursor" not in argv or "page=2" in cli.calls[-1][0]), argv
         cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": '{"offers": [], "navigation": {}}'}
@@ -346,7 +348,7 @@ def test_the_endpoint_offer_lists_say_whether_they_are_cut_too(cli, capsys, monk
 
 def test_lists_always_say_whether_they_are_cut_and_where_they_go_on(cli, capsys, monkeypatch):
     for following, argv, sent in ((3, ["search", "angular", "--cursor", "2"], "page=2"), (None, ["search", "angular"], "page=1")):
-        cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following} if following else {}})}
+        cli.reply = lambda *_, following=following: {"status": 200, "kind": "basic", "body": json.dumps({"offers": [], "navigation": {"next": following} if following else {}})}
         data = run(cli, capsys, monkeypatch, *argv)[1]["data"]
         assert sent in cli.calls[-1][0] and data["truncated"] is bool(following) and data["next_cursor"] == (following and str(following))
     cli.reply = lambda *_: {"status": 200, "kind": "basic", "body": '[{"cvCode": "c", "title": "t"}]'}
@@ -620,7 +622,8 @@ def test_settings_env_then_config_file_then_default(tmp_path, monkeypatch):
 
 def test_eval_tasks_expect_real_commands(cli, monkeypatch):
     """Every expected answer in tests/fixtures/command-tasks.jsonl names a real command and carries no execute flag."""
-    import argparse, shlex
+    import argparse
+    import shlex
     subs = next(a for a in root_parser(cli, monkeypatch)._actions if isinstance(a, argparse._SubParsersAction))
     tasks = [json.loads(line) for line in (ROOT / "tests/fixtures/command-tasks.jsonl").read_text().splitlines() if line.strip()]
     assert 20 <= sum(t["expect"] != "uncovered" and not t.get("held_out") for t in tasks) <= 50 and len({t["id"] for t in tasks}) == len(tasks)
@@ -1182,6 +1185,13 @@ def login_replies(post):
             "https://www.infojobs.net/webapp/1/iam-candidate/login": post}
 
 
+def test_every_request_is_in_the_count_of_the_account(cli, capsys, monkeypatch, tmp_path):
+    password_env(monkeypatch)
+    seen = http_calls(cli, monkeypatch, login_replies((200, {"content-type": "application/json"}, '{"redirectUrl":null}')))
+    assert run(cli, capsys, monkeypatch, "auth", "login")[0] == 0
+    assert len(json.loads((tmp_path / "counts/infojobs.json").read_text())) == len(seen) == 2
+
+
 def test_password_login_posts_json_and_keeps_the_cookies_per_profile(cli, capsys, monkeypatch):
     password_env(monkeypatch, "ALT")
     def accept(jar):
@@ -1439,3 +1449,15 @@ def test_confirm_flag_is_an_alias_of_send_and_commit(cli, capsys, monkeypatch, t
     for argv in (["apply", "0123456789abcdef0123456789abcd", "--cv", "profile", "--confirm", "--dry-run"], ["cv-update", "--text-file", "x", "--confirm", "--dry-run"]):
         code, env = run(cli, capsys, monkeypatch, *argv)
         assert code == 2, argv  # --confirm and --dry-run are one exclusive group, like --send and --dry-run
+
+
+def test_a_full_count_is_busy_but_never_holds_the_proof_of_a_change(cli, capsys, monkeypatch, tmp_path):
+    login(cli, capsys, monkeypatch, tmp_path)
+    seen = http_calls(cli, monkeypatch, {"https://www.infojobs.net/": (200, {"content-type": "text/html"}, "ok")})
+    (tmp_path / "caps.json").write_text('{"infojobs": {"hour": 1}}')
+    cli.transport.fetch_once(cli.transport.CV_UPDATE, fields={"a": "b"})  # fills the hour
+    assert cli.transport.document_request("/candidate/dashboard.xhtml")["body"] == "ok"  # the read that proves the change
+    cli.transport.WRITES.clear()  # a later command: a new process
+    cli.transport.PROVING = False
+    code, env = run(cli, capsys, monkeypatch, "cv-list")
+    assert (code, env["error"]["code"], env["error"]["reason"], len(seen)) == (5, "busy", "busy", 2)

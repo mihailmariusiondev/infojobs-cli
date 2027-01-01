@@ -13,10 +13,20 @@ from urllib.parse import quote_plus, urljoin, urlsplit
 from uuid import uuid4
 
 from cli_session import (
-    Blocked, CoolingDown, LoggedOut, NotInstalled, Pacer, Session, entries_from_jar, jar_from_entries, read_jar, renew_from_chrome, user_agent,
+    Blocked,
+    CoolingDown,
+    LoggedOut,
+    NotInstalled,
+    Pacer,
+    Session,
+    entries_from_jar,
+    jar_from_entries,
+    read_jar,
+    renew_from_chrome,
+    user_agent,
 )
-from cli_session.pacing import read_state, write_state
 from cli_session import save_jar as write_jar
+from cli_session.pacing import Count, read_state, write_state
 
 CONFIG_FILE = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "infojobs-cli/config")
 
@@ -68,6 +78,7 @@ JSON_WRITES = ((re.compile(r"/2/cover-letter(?:/[\w-]+)?"), WEB_GATEWAY),
 WRITE_PATHS = {CV_UPDATE, PROFILE_UPDATE, APPLY_POST, CONSENT_ACCEPT} | FORM_WRITES
 # Write stage -> sent | landed | rejected, so a later failure never hides an earlier landed write.
 WRITES = {}
+PROVING = False  # a change has gone out in this run
 # Set by preview paths: no token refresh while previewing.
 PREVIEW = False
 
@@ -171,8 +182,17 @@ class WallPacer(Pacer):
             state = read_state(f)
             if state["reason"] == "bot_wall" and state["until"] > time.time() and refresh_wall():
                 write_state(f, {**state, "until": 0.0})
-        with super().turn() as cool:
-            yield cool
+        global PROVING
+        with super().turn(deadline=time.time() + 120, over_cap=PROVING) as cool:
+            try:
+                yield cool
+            finally:
+                PROVING = bool(WRITES)  # after a change, what follows proves it: counted, never held at the cap
+
+
+def count():
+    """Every request of this account, in the one total of the site."""
+    return Count("infojobs", profile().lower())
 
 
 def pacer():
@@ -180,12 +200,12 @@ def pacer():
     Each INFOJOBS_PROFILE has its own file: one profile's stop (wrong password, its own refused session) must not stop the others.
     shortcut: IP-level blocks cannot be told apart from a profile's own, so a block from one profile costs the other profile one refused request, not an hour."""
     name = "rate-" + profile().lower() if profile() else "rate"
-    return WallPacer(state_dir() / name, (max(1, MIN_READ_INTERVAL), max(3, MIN_READ_INTERVAL)))
+    return WallPacer(state_dir() / name, (max(1, MIN_READ_INTERVAL), max(3, MIN_READ_INTERVAL)), count())
 
 
 def cooling(stop):
     """The Failure for a running cool-down: a browser check and a requested code keep their own code (and next step), whatever else is `retry_after`."""
-    return Failure(stop.reason if stop.reason in ("bot_wall", "mfa_required") else "retry_after", 5)
+    return Failure(stop.reason if stop.reason in ("bot_wall", "mfa_required", "busy") else "retry_after", 5)
 
 
 @contextmanager
@@ -435,6 +455,7 @@ def password_login():
         try:
             status, reply, _page = site().send(jar, "GET", LOGIN_PAGE, browser_headers(None, document=True))
             refused(status, reply, b"")  # a blocked login page: the password is not posted
+            count().take(deadline=time.time() + 120, over_cap=PROVING)  # the turn counted the page; this is a second request of it
             body = json.dumps({"username": email, "usernameEncrypted": False, "password": password, "rememberMe": True,
                                "mfa": {"type": "code", "code": None}}).encode()
             status, reply, raw = site().send(jar, "POST", LOGIN_API, {
@@ -461,7 +482,9 @@ def http_resume(authorize_url):
     with paced() as cool:
         jar = load_jar()
         url = authorize_url
-        for _ in range(8):
+        for hop in range(8):
+            if hop:
+                count().take(deadline=time.time() + 120, over_cap=PROVING)  # the turn counted the first one
             try:
                 status, reply, _raw = site().send(jar, "GET", url, browser_headers(None, document=True))
             except OSError:

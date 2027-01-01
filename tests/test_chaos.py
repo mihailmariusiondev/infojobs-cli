@@ -5,8 +5,7 @@ import urllib.error
 
 import cli_session.session
 import pytest
-
-from test_cli import FIXTURES, cli, http_calls, login, run  # noqa: F401  (cli is a fixture)
+from test_cli import FIXTURES, cli_fixture, http_calls, login, run  # noqa: F401  (the fixture `cli`)
 
 CV_LIST = "https://www.infojobs.net/webapp/curriculum"
 JSON_TYPE = {"content-type": "application/json"}

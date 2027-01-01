@@ -93,7 +93,7 @@ def results(root, endpoints, live, invoke, parse_alerts, validated):
     def run(command, *args, reason=None):
         if stopped or reason:
             reason = "stopped after a service block" if stopped else reason
-            rows.append({"command": command, "status": "fail" if stopped or reason.endswith("failed") else "n.a.", "reason": reason})
+            rows.append({"command": command, "status": "fail" if stopped or str(reason).endswith("failed") else "n.a.", "reason": reason})
             return None
         return record(command, read(command, *args))
 

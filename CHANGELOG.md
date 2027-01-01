@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `cli-session` 0.2.0: every request is added to the count the site tools share, and waits there when the user's caps file sets a figure for InfoJobs. `soupsieve` is pinned.
 - A login page that redirects to the waiting room is `queue_fair`, exit 5, and starts the cool-down: the password was still posted.
 - `apply --cv attachment` on an account with no stored CV file is `no_cv_attachment`, not `drift`. That answer is no longer retryable and `next_step` says how to go on.
 - `selftest --live` marks an account without a stored CV file or job preferences as `n.a.`, not as a failure.
